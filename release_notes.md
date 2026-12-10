@@ -1,16 +1,15 @@
 # LibreELEC Backupper Release Notes
 
-## Latest Release: 1.5.6 (2026-11-26)
+## Latest Release: 1.5.7 (2026-12-10) — HOTFIX
+
+- Fixed runaway backup size: non-regular files (block/char devices, FIFOs, sockets) are now skipped instead of being streamed into the archive
+- This specifically fixes Docker's `backingFsBlockDev`, which points at the raw `/storage` block device and could grow a backup to the full partition size
+- Fixed missed backups being suppressed after a failed or aborted attempt; only a fully completed backup counts, and failed attempts retry on the next check
+
+## Previous Release: 1.5.6 (2026-11-26)
 
 - Prevented backups from growing on every run by excluding the backup destination and accumulating directories (addon packages, caches, temp files, VCS metadata)
 - Improved backup file collection for both single-file and directory backup items
-
-## Previous Release: 1.5.5 (2026-11-05)
-
-- Added optional Kodi video database backups to preserve watch status and resume positions
-- Uses SQLite online backup for a consistent snapshot while Kodi runs, including committed WAL data
-- Automatically detects the MyVideos database version
-- Validates database integrity and preserves an installed database of the same or newer version
 
 ## Previous Release: 1.5.0 (Compared to 1.4.1.7)
 
@@ -27,6 +26,8 @@
 
 ## Release Note Files
 
+- [release_notes_1.5.7.md](release_notes_1.5.7.md)
+- [release_notes_1.5.6.md](release_notes_1.5.6.md)
 - [release_notes_1.5.2.md](release_notes_1.5.2.md)
 - [release_notes_1.5.0.md](release_notes_1.5.0.md)
 - [release_notes_1.4.1.7.md](release_notes_1.4.1.7.md)
