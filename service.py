@@ -17,6 +17,11 @@ ADDON_DATA_PATH = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
 LAST_BACKUP_FILE = os.path.join(ADDON_DATA_PATH, 'last_backup.txt')
 LAST_ATTEMPT_FILE = os.path.join(ADDON_DATA_PATH, 'last_attempt.txt')
 
+# Minimum delay before retrying a missed backup after a failed/aborted attempt.
+# Retry on the next scheduler check (~1 minute), while still avoiding an
+# immediate same-second retry loop.
+MISSED_RETRY_COOLDOWN_MINUTES = 1
+
 # Log function
 def log(message, level=xbmc.LOGINFO):
     xbmc.log(f'{ADDON_ID}: {message}', level)
@@ -124,9 +129,19 @@ def should_run_backup():
     def check_result(should_run, is_missed=False, missed_date=None, show_warning=False, should_remind=False, reminder_minutes=None):
         return (should_run, is_missed, missed_date, show_warning, should_remind, reminder_minutes)
 
-    # If we've already attempted a backup today, don't try again
-    if last_attempt and last_attempt.date() == current_time.date():
+    # A backup only counts as done when it completed successfully. The service
+    # records last_attempt before starting and last_backup only after
+    # create_backup() succeeds, both using the same timestamp, so a successful
+    # run leaves the two values identical. If they differ, the most recent
+    # attempt failed or was aborted and must NOT suppress the missed-backup retry.
+    if last_attempt and last_backup and last_attempt == last_backup:
         return check_result(False)
+
+    # After a failed/aborted attempt, wait before retrying so a broken backup
+    # does not retry every minute. The scheduled-time path is never delayed.
+    if time_diff != 0 and last_attempt and last_attempt != last_backup:
+        if (current_time - last_attempt) < timedelta(minutes=MISSED_RETRY_COOLDOWN_MINUTES):
+            return check_result(False)
 
     if schedule_type == 0:  # Daily
         if time_diff == 0:  # At scheduled time

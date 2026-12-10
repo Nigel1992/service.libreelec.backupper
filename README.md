@@ -9,7 +9,7 @@
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-1.5.6-blue.svg)
+![Version](https://img.shields.io/badge/version-1.5.7-blue.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0-green.svg)
 ![Kodi](https://img.shields.io/badge/kodi-20%2B-purple.svg)
 ![LibreELEC](https://img.shields.io/badge/LibreELEC-10.0%2B-orange.svg)
@@ -46,6 +46,11 @@
 - 🔗 Media Sources
 
 ## 📦 Latest Updates
+
+### Version 1.5.7 (December 10, 2026) — HOTFIX
+- Fixed runaway backup size: non-regular files (block/char devices, FIFOs, sockets) are now skipped instead of being streamed into the archive
+- This specifically fixes Docker's `backingFsBlockDev`, which pointed at the raw `/storage` block device and could make a backup grow to the full partition size
+- Fixed missed backups being suppressed after a failed or aborted attempt; only a fully completed backup counts, with retries on the next check
 
 ### Version 1.5.6 (November 26, 2026)
 - Prevented backups from growing on every run by excluding the backup destination and accumulating directories (addon packages, caches, temp files, VCS metadata)

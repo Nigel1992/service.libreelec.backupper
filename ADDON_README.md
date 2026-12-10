@@ -2,6 +2,10 @@
 
 A Kodi add-on for LibreELEC that allows you to backup and restore your system configuration, add-ons, and user data.
 
+## What's New in 1.5.7 (December 10, 2026) — HOTFIX
+- Fixed runaway backup size: block/char devices, FIFOs and sockets (including Docker's `backingFsBlockDev` raw-device node) are no longer streamed into the backup ZIP.
+- Fixed missed backups being skipped after a failed or aborted attempt; only a fully completed backup counts, and failed attempts retry on the next check.
+
 ## What's New in 1.5.2 (October 27, 2026)
 - Added an optional Kodi video database backup to preserve watched status and resume positions.
 - Uses SQLite's online backup API for a consistent snapshot while Kodi is running, including committed WAL data.

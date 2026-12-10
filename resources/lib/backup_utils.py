@@ -2231,7 +2231,10 @@ class BackupManager:
                             ]
                             for file in files:
                                 file_path = os.path.join(root, file)
-                                if os.path.islink(file_path):  # Skip symbolic links
+                                # Only back up regular files. This skips symbolic links as well as
+                                # block/char devices, FIFOs and sockets (e.g. Docker's
+                                # volumes/backingFsBlockDev, which points at the raw /storage device).
+                                if os.path.islink(file_path) or not os.path.isfile(file_path):
                                     continue
                                 if self._is_under_backup_dir(file_path):
                                     continue
@@ -2321,6 +2324,11 @@ class BackupManager:
                     
                     for file_path, arcname, file_size, section_name in files_to_backup:
                         try:
+                            # Guard against special files (devices/FIFOs/sockets) even if they
+                            # slipped into the list: never stream them into the archive.
+                            if os.path.islink(file_path) or not os.path.isfile(file_path):
+                                self._log(f"BackupManager: Skipping non-regular file {file_path}", xbmc.LOGWARNING)
+                                continue
                             safe_arcname = self.sanitize_string_encoding(arcname)
                             self._log(f"BackupManager: Adding to zip {file_path} -> {safe_arcname} size={self.format_size(file_size)} section={section_name}", xbmc.LOGDEBUG)
                             # Read and write directly to zip
