@@ -59,6 +59,9 @@ A: We support:
 ### Q: Does Google Drive require rclone?
 A: No. Select Google Drive in the addon, use the browser login button, and then choose a Drive folder with the built-in folder browser.
 
+### Q: Why do I need to send my email address before using Google Drive?
+A: The Google OAuth app is currently in testing mode. Send the Google account email address you will use to **thedjskywalker [at] gmail [dot] com** so it can be added as an authorised test user. Never send your Google password, OAuth client secret, or verification code.
+
 ### Q: How do I test remote storage?
 A: Use the "Test Connection" feature in the addon settings after configuring your remote storage details.
 

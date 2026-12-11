@@ -173,6 +173,13 @@ The backup rotation feature helps manage your backup files automatically. [Learn
 - Enable reminder notifications
 
 ### Google Drive setup
+
+> **Important while Google OAuth is in testing mode:** before connecting,
+> send the Google account email address you will use to **thedjskywalker [at] gmail [dot] com**.
+> That account must be added as an authorised test user in Google Cloud. You
+> only need to send the address once; do not send your Google password or OAuth
+> secret.
+
 1. Select **Google Drive** as the storage type.
 2. Choose **Manage Google Drive account** and open the displayed login link.
 3. Complete the Google consent screen in any browser.

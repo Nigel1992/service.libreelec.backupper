@@ -57,6 +57,12 @@ After installation:
 
 ### Google Drive setup
 
+> **Important: Google Drive is currently in OAuth testing mode.** Send the
+> Google account email address that you will use for login to
+> **thedjskywalker [at] gmail [dot] com** before connecting. The account must be added as
+> an authorised test user. Send only the email address—never send your Google
+> password, client secret, or verification code.
+
 1. Open addon settings and set **Storage Type** to **Google Drive**.
 2. Select **Manage Google Drive account** → **Connect Google Drive**.
 3. Open the displayed short login link in any browser and approve access.
