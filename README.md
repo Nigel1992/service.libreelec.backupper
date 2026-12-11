@@ -1,41 +1,47 @@
-[![Discord](https://img.shields.io/discord/1468295714961494029?color=7289da&label=Join%20Our%20Discord&logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/9F2NZuydXT)
-
-[![Vibe Coded](https://img.shields.io/badge/Vibe_Coded-✨-8A2BE2?style=for-the-badge)](https://github.com)
-
-
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Nigel1992)
-
-# LibreELEC Backupper 🔄
-
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-1.5.8-blue.svg)
-![License](https://img.shields.io/badge/license-GPL--2.0-green.svg)
-![Kodi](https://img.shields.io/badge/kodi-20%2B-purple.svg)
-![LibreELEC](https://img.shields.io/badge/LibreELEC-10.0%2B-orange.svg)
+<img src="resources/icon.png" alt="LibreELEC Backupper" width="96" height="96">
 
-*A powerful and user-friendly backup solution for your LibreELEC system*
+# LibreELEC Backupper
 
-[Installation](#-installation) • 
-[Features](#-features) • 
-[Configuration](#-configuration) • 
-[Support](#-support) • 
-[Documentation](#-documentation) •
-[Forum](https://forum.libreelec.tv/thread/29619-addon-libreelec-backup-automated-system-backup-solution/)
+Reliable, user-friendly backups for LibreELEC and Kodi.
+
+![Version](https://img.shields.io/badge/version-1.5.8-1597D4.svg)
+![License](https://img.shields.io/badge/license-GPL--2.0-2E7D32.svg)
+![Kodi](https://img.shields.io/badge/Kodi-20%2B-11B5E4.svg)
+![LibreELEC](https://img.shields.io/badge/LibreELEC-10%2B-0A84FF.svg)
+
+[Download the latest release](https://github.com/Nigel1992/service.libreelec.backupper/releases) ·
+[Report an issue](https://github.com/Nigel1992/service.libreelec.backupper/issues) ·
+[Kodi forum](https://forum.libreelec.tv/thread/29619-addon-libreelec-backup-automated-system-backup-solution/)
 
 </div>
+
+LibreELEC Backupper creates compressed, restorable backup archives of your
+Kodi and LibreELEC setup. It supports local storage and remote destinations,
+including direct Google Drive integration—without rclone.
+
 
 ## 🌟 Features
 
 ### Core Features
 - **Smart Backup Rotation** - Intelligent management of backup files with configurable retention policies
-- **Multiple Storage Options** - Local storage or remote locations (SMB, NFS, FTP, SFTP, WebDAV)
+- **Multiple Storage Options** - Local, SMB, NFS, FTP, SFTP, WebDAV, and Google Drive
 - **Automated Scheduling** - Set up daily, weekly, or monthly backups
 - **Email Notifications** - Get detailed backup status notifications
 - **Flexible Configuration** - Choose exactly what to backup
 - **Beautiful UI** - Modern and intuitive interface
 - **Real-time Progress** - Live tracking of backup operations
 - **Secure Storage** - Support for encrypted remote connections
+
+### Remote storage
+
+| Destination | Highlights |
+| --- | --- |
+| Local | Store backups on the LibreELEC device |
+| SMB / NFS | Use a NAS or network share |
+| FTP / SFTP / WebDAV | Connect to compatible remote servers |
+| Google Drive | Browser login, visual folder selection, resumable uploads, and restore support |
 
 ### What Can Be Backed Up
 - 📁 System Configuration Files
@@ -149,15 +155,19 @@ The backup rotation feature helps manage your backup files automatically. [Learn
 - Configure retention settings
 - Enable reminder notifications
 
+### Google Drive setup
+1. Select **Google Drive** as the storage type.
+2. Choose **Manage Google Drive account** and open the displayed login link.
+3. Complete the Google consent screen in any browser.
+4. Choose **Select remote folder** and select the folder for backups.
+
+Google Drive authentication is handled through the add-on’s secure OAuth
+callback. No rclone installation, shell access, or manual remote configuration
+is required.
+
 ## 💖 Support the Project
 
 I build this project in my free time and don't need donations for myself. If you'd like to give something back, I'd kindly ask you to donate to a charity of your choice instead — they need it far more than I do. If you still prefer to support me directly in private, thank you so much; it's genuinely appreciated, and I'll be happy to list you as a donor on GitHub and, where applicable, in a donors section of the project, as a small thank you.
 
 [![Ko-Fi](https://img.shields.io/badge/Ko--Fi-Support%20me-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/nigel1992)
 [![PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=KYV9ARF99ZSCE)
-# Google Drive remote storage
-
-Google Drive is supported directly through the add-on. Select **Google Drive**
-as the storage type, choose **Manage Google Drive account**, complete the
-browser login, and use **Select remote folder** to choose the backup folder.
-No rclone installation or command-line configuration is required.
