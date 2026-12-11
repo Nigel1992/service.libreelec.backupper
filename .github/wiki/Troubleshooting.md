@@ -23,6 +23,13 @@ This guide helps resolve common issues with LibreELEC Backupper.
    - Confirm credentials
    - Test with passive mode
 
+4. **Google Drive connection or login fails**
+   - Confirm the browser says that Google Drive is connected
+   - Return to Kodi before the login request expires
+   - Use **Manage Google Drive account** to disconnect and reconnect
+   - Check that the selected Drive folder still exists and is writable
+   - Restart Kodi if the settings menu does not refresh
+
 ## Storage Issues
 
 ### Space Problems
@@ -67,6 +74,12 @@ This guide helps resolve common issues with LibreELEC Backupper.
    - Verify system space
    - Review error logs
    - Try alternative backup
+
+3. **Remote backups are not listed**
+   - Test the remote connection
+   - Confirm the remote folder is selected correctly
+   - For Google Drive, browse and reselect the folder after reconnecting
+   - Check that the backup file is a complete `.zip` archive
 
 ## System Issues
 
@@ -122,4 +135,4 @@ If issues persist:
    - Error messages
    - System logs
    - Steps to reproduce
-   - System configuration 
+   - System configuration

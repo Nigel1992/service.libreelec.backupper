@@ -33,7 +33,7 @@ A: You can backup:
 - Sources
 
 ### Q: Where are backups stored?
-A: You can store backups either locally on your LibreELEC system or remotely using various protocols (SMB, NFS, FTP, SFTP, WebDAV).
+A: You can store backups locally or remotely using SMB, NFS, FTP, SFTP, WebDAV, or Google Drive.
 
 ### Q: How much space do backups need?
 A: Space requirements vary based on:
@@ -54,6 +54,10 @@ A: We support:
 - FTP
 - SFTP
 - WebDAV
+- Google Drive
+
+### Q: Does Google Drive require rclone?
+A: No. Select Google Drive in the addon, use the browser login button, and then choose a Drive folder with the built-in folder browser.
 
 ### Q: How do I test remote storage?
 A: Use the "Test Connection" feature in the addon settings after configuring your remote storage details.
@@ -110,6 +114,7 @@ A: You can:
 1. Check our [Documentation](Home)
 2. Visit our [GitHub Issues](https://github.com/Nigel1992/service.libreelec.backupper/issues)
 3. Post on the [LibreELEC Forum](https://forum.libreelec.tv/)
+4. Join the [Discord community](https://discord.gg/9F2NZuydXT)
 
 ### Q: How do I report bugs?
 A: Open an issue on our [GitHub Issues page](https://github.com/Nigel1992/service.libreelec.backupper/issues) with:
@@ -133,4 +138,4 @@ We're constantly improving the addon based on user feedback. Some planned featur
 For more detailed information, check our:
 - [Configuration Guide](Configuration)
 - [Backup Guide](Backup)
-- [Restore Guide](Restore) 
+- [Restore Guide](Restore)

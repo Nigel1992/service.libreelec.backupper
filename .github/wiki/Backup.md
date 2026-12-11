@@ -38,6 +38,7 @@ This guide explains how to perform backups using LibreELEC Backupper.
 ### Storage Options
 - Local storage on LibreELEC system
 - Remote storage (SMB, NFS, FTP, SFTP, WebDAV)
+- Google Drive with browser authentication, folder browsing, upload progress, and remote restore
 - Compression levels for space saving
 
 ### Retention Settings
@@ -70,4 +71,4 @@ If you encounter issues:
 - Verify storage permissions
 - Test network connectivity for remote storage
 
-For restore instructions, see the [Restore Guide](Restore). 
+For restore instructions, see the [Restore Guide](Restore).

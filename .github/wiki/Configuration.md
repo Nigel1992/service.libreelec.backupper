@@ -17,11 +17,13 @@ If using remote storage:
   - FTP
   - SFTP
   - WebDAV
+  - Google Drive (browser login; no username, password, or port fields)
 - **Remote Path**: Enter the path to your backup folder
 - **Username**: Your remote storage username
 - **Password**: Your remote storage password
 - **Port**: Custom port if needed (leave as 0 for default)
 - **Test Connection**: Verify your remote storage settings
+- **Remote Folder Browser**: Browse and select folders instead of typing paths where supported
 
 ### Scheduling Options
 - **Enable Scheduling**: Turn automated backups on/off
@@ -91,4 +93,4 @@ Available actions in the addon:
 
 For backup and restore instructions, see:
 - [Backup Guide](Backup)
-- [Restore Guide](Restore) 
+- [Restore Guide](Restore)

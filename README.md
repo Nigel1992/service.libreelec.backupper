@@ -13,7 +13,8 @@ Reliable, user-friendly backups for LibreELEC and Kodi.
 
 [Download the latest release](https://github.com/Nigel1992/service.libreelec.backupper/releases) ·
 [Report an issue](https://github.com/Nigel1992/service.libreelec.backupper/issues) ·
-[Kodi forum](https://forum.libreelec.tv/thread/29619-addon-libreelec-backup-automated-system-backup-solution/)
+[Kodi forum](https://forum.libreelec.tv/thread/29619-addon-libreelec-backup-automated-system-backup-solution/) ·
+[Discord community](https://discord.gg/9F2NZuydXT)
 
 </div>
 
@@ -183,6 +184,10 @@ and [troubleshooting guide](https://github.com/Nigel1992/service.libreelec.backu
 The addon supports Kodi 20 and newer on LibreELEC 10 and newer.
 
 ## 💖 Support the Project
+
+Need help or want to discuss LibreELEC Backupper? Join the [Discord community](https://discord.gg/9F2NZuydXT),
+visit the [LibreELEC forum](https://forum.libreelec.tv/thread/29619-addon-libreelec-backup-automated-system-backup-solution/),
+or [open a GitHub issue](https://github.com/Nigel1992/service.libreelec.backupper/issues).
 
 I build this project in my free time and don't need donations for myself. If you'd like to give something back, I'd kindly ask you to donate to a charity of your choice instead — they need it far more than I do. If you still prefer to support me directly in private, thank you so much; it's genuinely appreciated, and I'll be happy to list you as a donor on GitHub and, where applicable, in a donors section of the project, as a small thank you.
 
