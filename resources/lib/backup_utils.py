@@ -22,11 +22,14 @@ import urllib.parse
 import requests
 import xml.etree.ElementTree as ET
 import textwrap
+import shutil
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 import xbmcgui
 from .email_utils import EmailNotifier
 from .storage_settings import get_storage_type, STORAGE_TYPES
+from .google_drive import GoogleDrive
+
 
 try:
     from .custom_gui import ask_yesno, show_message, show_textviewer
@@ -160,6 +163,7 @@ class BackupManager:
         self.update_backup_location()
         self._temp_files = set()  # Track temporary files
         self.remote_connection = None
+        self.google_drive = GoogleDrive(self.addon)
         self._webdav_session = None  # Persistent WebDAV session
         self.temp_dir = None  # Initialize temp_dir
         self._cleanup_old_temp_files()  # Clean up any old temp files on startup
@@ -250,6 +254,8 @@ class BackupManager:
             # Don't log password for security
             self.remote_port = int(self.addon.getSetting('remote_port') or "0")
 
+            self._validate_remote_path_configuration()
+
             # Resolve SFTP key authentication settings (if applicable)
             self.remote_sftp_use_key = self._sftp_use_key()
             self.remote_private_key = self._sftp_private_key_path()
@@ -309,6 +315,55 @@ class BackupManager:
                         self._log("BackupManager: Created fallback directory", xbmc.LOGINFO)
 
         self._log(f"BackupManager: Final backup directory: {self.backup_dir}", xbmc.LOGINFO)
+
+    def _validate_google_drive_configuration(self):
+        """Detect stale pre-Google remote settings and offer a quick reboot."""
+        path = (self.remote_path or '').strip()
+        stale_markers = ('koofr.net', 'dav/', 'smb://', 'ftp://', 'sftp://', 'http://', 'https://')
+        if not path or any(marker in path.lower() for marker in stale_markers):
+            message = (
+                "Google Drive gebruikt een oude of ongeldige remote locatie.\n\n"
+                "Gebruik als Remote Path bijvoorbeeld:\nLibreELEC Backups\n\n"
+                "Sla de instellingen op en herstart LibreELEC zodat alle Kodi-processen "
+                "de nieuwe configuratie laden."
+            )
+            try:
+                reboot = xbmcgui.Dialog().yesno('Google Drive configuratie', message, yeslabel='Nu herstarten', nolabel='Later')
+                if reboot:
+                    xbmc.executebuiltin('Reboot')
+            except Exception as exc:
+                self._log('Unable to show Google Drive configuration warning: %s' % exc, xbmc.LOGWARNING)
+
+    def _validate_remote_path_configuration(self):
+        """Warn when a path clearly belongs to another remote protocol."""
+        path = (self.remote_path or '').strip()
+        if not path:
+            return
+        lowered = path.lower()
+        protocol = {0: 'SMB', 1: 'NFS', 2: 'FTP', 3: 'SFTP', 4: 'WebDAV', 5: 'Google Drive'}.get(self.remote_type, 'remote')
+        wrong = False
+        if self.remote_type == 5:
+            wrong = any(x in lowered for x in ('koofr.net', 'dav/', 'smb://', 'ftp://', 'sftp://', 'http://', 'https://')) or ':' in path
+        elif self.remote_type == 4:
+            wrong = not (lowered.startswith('http://') or lowered.startswith('https://') or '://' in lowered)
+        elif self.remote_type == 0:
+            wrong = lowered.startswith(('http://', 'https://', 'ftp://', 'sftp://', 'nfs://'))
+        elif self.remote_type in (1, 2, 3):
+            wrong = lowered.startswith(('http://', 'https://', 'smb://', 'ftp://', 'sftp://', 'nfs://'))
+        if not wrong:
+            return
+        examples = {
+            'SMB': 'server/share', 'NFS': 'server:/export', 'FTP': 'server/folder',
+            'SFTP': 'server/absolute/path', 'WebDAV': 'https://server.example/dav/',
+            'Google Drive': 'LibreELEC Backups'
+        }
+        message = ('Het ingevulde pad past niet bij %s.\n\n' % protocol +
+                   'Voorbeeld:\n%s\n\nPas Remote Path aan en herstart Kodi/LibreELEC.' % examples[protocol])
+        try:
+            if xbmcgui.Dialog().yesno('Remote configuratie controleren', message, yeslabel='Nu herstarten', nolabel='Later'):
+                xbmc.executebuiltin('Reboot')
+        except Exception as exc:
+            self._log('Unable to show remote configuration warning: %s' % exc, xbmc.LOGWARNING)
     
     def _create_webdav_session(self):
         """Create a WebDAV session with retry logic and connection pooling"""
@@ -464,6 +519,13 @@ class BackupManager:
                 remote_password_set=bool(self.remote_password),
                 remote_port=self.remote_port,
             )
+            if self.remote_type == 5:  # Google Drive
+                if not self.remote_path:
+                    self._log("Google Drive folder name is missing", xbmc.LOGERROR)
+                    return False
+                self.google_drive.list_files(self.google_drive.folder_id(self.remote_path))
+                self.remote_connection = {'google_drive': True, 'path': self.remote_path}
+                return True
             if self.remote_type == 0:  # SMB
                 # Use Kodi's built-in SMB support via xbmcvfs
                 # Construct SMB URL properly
@@ -678,7 +740,9 @@ class BackupManager:
             return
         
         try:
-            if self.remote_type == 0:  # SMB
+            if self.remote_type == 5:  # Google Drive
+                self.remote_connection = None
+            elif self.remote_type == 0:  # SMB
                 # Nothing to disconnect for SMB via xbmcvfs
                 self.remote_connection = None
                 
@@ -711,6 +775,8 @@ class BackupManager:
         if self.location_type == 0:  # Local
             return os.path.join(self.backup_dir, filename)
         
+        if self.remote_type == 5:  # Google Drive
+            return self.remote_path.rstrip('/') + '/' + filename
         if self.remote_type == 0:  # SMB
             if self.remote_connection.endswith('/'):
                 return f"{self.remote_connection}{filename}"
@@ -745,7 +811,12 @@ class BackupManager:
             self.notify("Uploading backup...", persistent=True)
             self.update_progress(0, "Uploading backup...", f"Size: {file_size_str}")
 
-            if self.remote_type == 0:  # SMB
+            if self.remote_type == 5:  # Google Drive
+                if not self.remote_connection:
+                    return False
+                return self.google_drive.upload(local_path, self.remote_path, remote_filename,
+                                                progress=lambda sent, total: self._upload_progress_callback(sent, total))
+            elif self.remote_type == 0:  # SMB
                 remote_path = self.get_remote_path(remote_filename)
                 self._log(f"BackupManager: SMB upload to {remote_path}", xbmc.LOGINFO)
                 with open(local_path, 'rb') as local_file:
@@ -874,6 +945,10 @@ class BackupManager:
             return True
         
         try:
+            if self.remote_type == 5:  # Google Drive
+                if not self.remote_connection:
+                    return False
+                return self.google_drive.download(self.remote_path, remote_filename, local_path)
             if self.remote_type == 0:  # SMB
                 # Use xbmcvfs to copy the file
                 remote_path = self.get_remote_path(remote_filename)
@@ -918,6 +993,10 @@ class BackupManager:
             return [f for f in os.listdir(self.backup_dir) if os.path.isfile(os.path.join(self.backup_dir, f))]
         
         try:
+            if self.remote_type == 5:  # Google Drive
+                if not self.remote_connection:
+                    return []
+                return [f['name'] for f in self.google_drive.files_in(self.remote_path) if f.get('mimeType') != 'application/vnd.google-apps.folder']
             if self.remote_type == 0:  # SMB
                 # Use xbmcvfs to list files
                 self._log(f"Listing SMB files from: {self.remote_connection}", xbmc.LOGINFO)
@@ -1528,6 +1607,8 @@ class BackupManager:
             return True
         
         try:
+            if self.remote_type == 5:  # Google Drive
+                return self.google_drive.delete(self.remote_path, filename)
             if self.remote_type == 0:  # SMB
                 # Use xbmcvfs to delete the file
                 remote_path = self.get_remote_path(filename)
@@ -2466,7 +2547,7 @@ class BackupManager:
                 backup_info = {
                     'name': backup_name or os.path.basename(final_path),
                     'size': size_info,
-                    'location': self.backup_dir if self.location_type == 0 else f"{self.remote_path} ({['SMB', 'NFS', 'FTP', 'SFTP', 'WebDAV'][self.remote_type]})",
+                    'location': self.backup_dir if self.location_type == 0 else f"{self.remote_path} ({STORAGE_TYPES[1:][self.remote_type] if self.remote_type < len(STORAGE_TYPES[1:]) else 'Unknown'})",
                     'items': ', '.join(backup_items)
                 }
                 self.email_notifier.notify_backup_complete(backup_type, backup_info)

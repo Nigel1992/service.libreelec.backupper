@@ -147,3 +147,9 @@ I build this project in my free time and don't need donations for myself. If you
 
 [![Ko-Fi](https://img.shields.io/badge/Ko--Fi-Support%20me-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/nigel1992)
 [![PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=KYV9ARF99ZSCE)
+# Google Drive remote storage
+
+Google Drive is supported through `rclone`. Configure an rclone remote named
+`gdrive` on the LibreELEC device, select **Google Drive** in the add-on
+settings, and enter a path such as `gdrive:LibreELEC-backups`. The add-on uses
+`rclone copyto`, `lsf`, and `deletefile` for backup operations.

@@ -14,7 +14,10 @@ from urllib.parse import urlparse, unquote
 import json
 import time
 import subprocess
+import shutil
 from .storage_settings import get_storage_type
+from .google_drive import GoogleDrive
+
 
 try:
     import paramiko
@@ -441,7 +444,7 @@ class RemoteBrowser:
             port=self.port,
         )
         
-        remote_types = ["SMB", "NFS", "FTP", "SFTP", "WebDAV"]
+        remote_types = ["SMB", "NFS", "FTP", "SFTP", "WebDAV", "Google Drive"]
         current_type = remote_types[self.remote_type]
         
         xbmc.log(f"{ADDON_ID}: Browsing {current_type} location for {mode}", xbmc.LOGINFO)
@@ -473,6 +476,28 @@ class RemoteBrowser:
             return None
         elif self.remote_type == 3:  # SFTP
             return self.browse_sftp(mode)
+        elif self.remote_type == 5:  # Google Drive
+            drive = GoogleDrive()
+            if not drive.token and not drive.authorize():
+                return None
+            current_id = 'root'
+            current_path = []
+            while True:
+                folders = drive.folders_in(current_id)
+                labels = ['Deze map kiezen'] + [f.get('name', '') for f in folders]
+                choice = xbmcgui.Dialog().select('Google Drive map: /%s' % '/'.join(current_path), labels)
+                if choice < 0:
+                    return None
+                if choice == 0:
+                    selected = '/'.join(current_path)
+                    if not selected:
+                        selected = 'LibreELEC Backups'
+                    self.remote_path = selected
+                    ADDON.setSetting('remote_path', selected)
+                    ok_dialog('Google Drive', 'Map gekozen:\n%s' % selected)
+                    return selected
+                current_id = folders[choice - 1]['id']
+                current_path.append(folders[choice - 1]['name'])
         
         return None
     
@@ -793,6 +818,10 @@ class RemoteBrowser:
         elif self.remote_type == 4:  # WebDAV
             self._log(f"{ADDON_ID}: Starting WebDAV connection test", xbmc.LOGINFO)
             return self._test_webdav_connection()
+        elif self.remote_type == 5:  # Google Drive
+            GoogleDrive().list_files(GoogleDrive().folder_id(self.remote_path or 'LibreELEC-backups'))
+            ok_dialog("Google Drive", "Connection successful.")
+            return True
         else:
             self._log(f"{ADDON_ID}: Unknown remote type: {self.remote_type}", xbmc.LOGERROR)
             ok_dialog("Error", f"Unknown remote type: {self.remote_type}")
@@ -844,6 +873,11 @@ class RemoteBrowser:
             elif self.remote_type == 4:  # WebDAV
                 self._log(f"{ADDON_ID}: Starting WebDAV connection test with params", xbmc.LOGINFO)
                 return self._test_webdav_connection()
+            elif self.remote_type == 5:
+                drive = GoogleDrive()
+                drive.list_files(drive.folder_id(self.remote_path or 'LibreELEC-backups'))
+                ok_dialog("Google Drive", "Connection successful.")
+                return True
             else:
                 self._log(f"{ADDON_ID}: Unknown remote type in test_connection_with_params: {self.remote_type}", xbmc.LOGERROR)
                 ok_dialog("Error", f"Unknown remote type: {self.remote_type}")

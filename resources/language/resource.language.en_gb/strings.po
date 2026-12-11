@@ -296,6 +296,18 @@ msgctxt "#32150"
 msgid "Maximum Number of Backups"
 msgstr "Maximum Number of Backups"
 
+msgctxt "#32180"
+msgid "Google Drive test mode"
+msgstr "Google Drive test mode"
+
+msgctxt "#32181"
+msgid "This app is in test mode.\n\nSend your Google email address to the addon owner first.\nThe owner must add it as a test user before you can continue."
+msgstr "This app is in test mode.\n\nSend your Google email address to the addon owner first.\nThe owner must add it as a test user before you can continue."
+
+msgctxt "#32182"
+msgid "Select remote folder"
+msgstr "Select remote folder"
+
 msgctxt "#32151"
 msgid "Image Credits"
 msgstr "Image Credits"

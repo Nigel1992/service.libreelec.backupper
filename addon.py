@@ -13,6 +13,7 @@ from resources.lib.backup_utils import BackupManager
 from resources.lib.remote_browser import RemoteBrowser
 from resources.lib.email_utils import EmailNotifier
 from resources.lib.storage_settings import get_storage_type
+from resources.lib.google_drive import GoogleDrive
 
 try:
     from resources.lib.custom_gui import CustomDashboardWindow, CustomBackupBrowserWindow, CustomSettingsWindow, show_textviewer, ask_yesno, show_message
@@ -588,6 +589,8 @@ def main():
                     progress.close()
                 log(f"Error during test_connection: {str(e)}", xbmc.LOGERROR)
                 popup_message(ADDON_NAME, f"Error testing connection: {str(e)}")
+        elif args == 'google_drive_authorize':
+            GoogleDrive().authorize()
         elif args == 'test_email':
             test_email()
         elif args == 'menu':

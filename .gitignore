@@ -41,3 +41,5 @@ update-git-history.sh
 kodi.log
 *.log
 service.libreelec.backupper.wiki/
+.vercel
+.env*

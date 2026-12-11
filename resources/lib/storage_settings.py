@@ -1,6 +1,6 @@
 """Helpers for the unified storage type setting."""
 
-STORAGE_TYPES = ("Local", "SMB", "NFS", "FTP", "SFTP", "WebDAV")
+STORAGE_TYPES = ("Local", "SMB", "NFS", "FTP", "SFTP", "WebDAV", "Google Drive")
 
 
 def get_storage_type(addon):
