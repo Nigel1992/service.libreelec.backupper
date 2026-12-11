@@ -2,10 +2,24 @@
 
 This guide will help you install LibreELEC Backupper on your system.
 
-## Download
+## Recommended: install from the Nigel1992 Kodi repository
 
-1. Visit the [Releases Page](https://github.com/Nigel1992/service.libreelec.backupper/releases/latest)
-2. Download `service.libreelec.backupper-1.5.8.zip` or the newest release ZIP
+Installing through the repository is recommended because Kodi can install updates automatically.
+
+1. Download the latest repository ZIP from the [Nigel1992 Kodi Repository](https://github.com/Nigel1992/kodi-repository/releases/latest).
+2. In Kodi, open **Add-ons** → **Add-on browser** → **Install from zip file**.
+3. Select the downloaded `repository.nigel1992-*.zip` file.
+4. Open **Install from repository** → **Nigel1992 Repository** → **Program add-ons**.
+5. Select **LibreELEC Backupper** and choose **Install**.
+
+## Direct ZIP installation
+
+Use this method if you are testing a development version or the repository is temporarily unavailable.
+
+1. Visit the [LibreELEC Backupper Releases page](https://github.com/Nigel1992/service.libreelec.backupper/releases/latest).
+2. Download `service.libreelec.backupper-1.5.8.zip` or the newest release ZIP.
+3. In Kodi, open **Add-ons** → **Add-on browser** → **Install from zip file**.
+4. Select the downloaded addon ZIP and wait for the installation confirmation.
 
 ## Installation Steps
 
