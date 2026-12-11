@@ -350,7 +350,11 @@ def show_main_menu():
     ]
 
     while True:
+        loading = xbmcgui.DialogProgress()
+        loading.create(ADDON_NAME, 'Loading backup menu...')
+        loading.update(10, 'Preparing storage...')
         backup_utils.update_backup_location()
+        loading.update(35, 'Loading backups...')
         backups = backup_utils.get_all_backups()
         backup_count = len(backups)
         last_backup = backup_utils.get_last_successful_backup()
@@ -406,6 +410,9 @@ def show_main_menu():
                 stored_value = f"Backups use {backup_utils.format_size(backups_used)} (Total unknown)"
             else:
                 stored_value = "Usage unavailable"
+
+        loading.update(100, 'Opening menu...')
+        loading.close()
 
         selected_action = None
         custom_window_loaded = False
@@ -590,7 +597,18 @@ def main():
                 log(f"Error during test_connection: {str(e)}", xbmc.LOGERROR)
                 popup_message(ADDON_NAME, f"Error testing connection: {str(e)}")
         elif args == 'google_drive_authorize':
-            GoogleDrive().authorize()
+            drive = GoogleDrive()
+            if drive.token:
+                xbmcgui.Dialog().ok('Google Drive', 'Google Drive is al gekoppeld.\n\nJe kunt opnieuw koppelen als je van Google-account wilt wisselen.')
+            else:
+                drive.authorize()
+        elif args == 'google_drive_disconnect':
+            drive = GoogleDrive()
+            if drive.token:
+                drive.disconnect()
+                xbmcgui.Dialog().ok('Google Drive', 'Google Drive is disconnected.')
+            else:
+                xbmcgui.Dialog().ok('Google Drive', 'Google Drive is not connected.')
         elif args == 'test_email':
             test_email()
         elif args == 'menu':

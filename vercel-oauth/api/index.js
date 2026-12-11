@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
     const token = await (await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body})).json();
     if (token.error) return res.status(400).send(token.error_description || token.error);
     await kv.set(`oauth:${state}`, token, {ex:600});
-    return res.send('Google Drive is gekoppeld. Je kunt dit venster sluiten.');
+    return res.send('Google Drive is connected. You can close this window.');
   }
   return res.status(404).send('Not found');
 };

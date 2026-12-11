@@ -308,6 +308,10 @@ msgctxt "#32182"
 msgid "Select remote folder"
 msgstr "Select remote folder"
 
+msgctxt "#32183"
+msgid "Manage Google Drive account"
+msgstr "Manage Google Drive account"
+
 msgctxt "#32151"
 msgid "Image Credits"
 msgstr "Image Credits"

@@ -1,7 +1,7 @@
 import os, json, time, urllib.parse, requests, uuid
 import xbmc, xbmcgui, xbmcaddon, xbmcvfs
 
-AUTH_URL = 'https://libreelec-backupper-oauth.vercel.app/api/index?action=link&state='
+AUTH_URL = 'https://libreelec-backupper-oauth.vercel.app/api?action=link&state='
 API = 'https://www.googleapis.com/drive/v3'
 SCOPE = 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file'
 
@@ -21,6 +21,14 @@ class GoogleDrive:
     def _save(self):
         with open(self.token_file, 'w') as f: json.dump(self.token, f)
 
+    def disconnect(self):
+        self.token = None
+        try:
+            os.remove(self.token_file)
+        except OSError:
+            pass
+        return True
+
     def authorize(self):
         state = uuid.uuid4().hex
         link_response = requests.get(AUTH_URL + urllib.parse.quote(state), timeout=30)
@@ -28,7 +36,7 @@ class GoogleDrive:
         if not url:
             xbmcgui.Dialog().ok('Google Drive', 'Kan geen korte loginlink maken.'); return False
         xbmcgui.Dialog().ok('Google Drive - inloggen', 'Open deze link op elk apparaat met internet:\n\n%s' % url)
-        poll_url = 'https://libreelec-backupper-oauth.vercel.app/api/index?action=poll&state=' + state
+        poll_url = 'https://libreelec-backupper-oauth.vercel.app/api?action=poll&state=' + state
         deadline = time.time() + 600; token = {}
         while time.time() < deadline:
             time.sleep(3)

@@ -496,7 +496,7 @@ class CustomSettingsWindow(xbmcgui.WindowXMLDialog):
                 return
             
             self.current_cat = cat_index
-            settings = self.categories[cat_index]['settings']
+            settings = [s for s in self.categories[cat_index]['settings'] if self._custom_setting_visible(s)]
             is_credits = self._is_credits_category(cat_index)
             
             list_control = self.getControl(self.CONTROL_SETTINGS_LIST)
@@ -520,6 +520,25 @@ class CustomSettingsWindow(xbmcgui.WindowXMLDialog):
                 list_control.selectItem(safe_index)
         except Exception as e:
             xbmc.log(f"CustomSettings: Error in _populate_settings: {str(e)}", xbmc.LOGWARNING)
+
+    def _custom_setting_visible(self, setting):
+        """Apply the important visibility rules for the custom settings UI."""
+        sid = str(setting.get('id') or '')
+        try:
+            storage = int(self.addon.getSetting('backup_location_type') or '0')
+        except Exception:
+            storage = 0
+        if sid in ('remote_username', 'remote_password', 'remote_port'):
+            return storage in (1, 2, 3, 4, 5)
+        if sid == 'google_drive_authorize':
+            return storage == 6
+        if sid == 'google_drive_disconnect':
+            return storage == 6
+        if sid == 'backup_location':
+            return storage == 0
+        if sid in ('remote_path', 'browse_remote', 'test_connection'):
+            return storage != 0
+        return True
 
     def _move_category(self, direction, keep_settings_focus=False):
         try:
@@ -577,6 +596,8 @@ class CustomSettingsWindow(xbmcgui.WindowXMLDialog):
         try:
             sid = s.get('id')
             stype = s.get('type')
+            if sid == 'version':
+                return self.addon.getAddonInfo('version')
             raw = ''
             if sid:
                 try:
@@ -736,7 +757,7 @@ class CustomSettingsWindow(xbmcgui.WindowXMLDialog):
         try:
             list_control = self.getControl(self.CONTROL_SETTINGS_LIST)
             pos = list_control.getSelectedPosition()
-            settings = self.categories[self.current_cat]['settings']
+            settings = [s for s in self.categories[self.current_cat]['settings'] if self._custom_setting_visible(s)]
             if 0 <= pos < len(settings):
                 setting_obj = settings[pos]
                 if self._is_credits_category() or self._is_read_only_setting(setting_obj):
@@ -759,7 +780,7 @@ class CustomSettingsWindow(xbmcgui.WindowXMLDialog):
         try:
             list_control = self.getControl(self.CONTROL_SETTINGS_LIST)
             pos = list_control.getSelectedPosition()
-            settings = self.categories[self.current_cat]['settings']
+            settings = [s for s in self.categories[self.current_cat]['settings'] if self._custom_setting_visible(s)]
             if not (0 <= pos < len(settings)):
                 return
 

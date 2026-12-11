@@ -2648,6 +2648,12 @@ class BackupManager:
                             elif self.remote_type == 4:  # WebDAV
                                 # WebDAV timestamps are complex, use 0
                                 backup_files_with_time.append((f, 0))
+                            elif self.remote_type == 5:  # Google Drive
+                                # Drive timestamps are already available from the API,
+                                # but listing must never drop files when sorting.
+                                backup_files_with_time.append((f, 0))
+                            else:
+                                backup_files_with_time.append((f, 0))
                         except:
                             backup_files_with_time.append((f, 0))
 

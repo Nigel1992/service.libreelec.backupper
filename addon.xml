@@ -14,7 +14,12 @@
         <license>GPL-2.0-or-later</license>
         <forum>https://forum.libreelec.tv/</forum>
         <source>https://github.com/Nigel1992/service.libreelec.backupper</source>
-        <news>v1.5.7 (2026-12-10) HOTFIX
+        <news>v1.5.8 (2026-12-11) - Google Drive and usability release
+- Added Google Drive remote storage with browser OAuth login, secure Vercel callback, folder browsing, upload progress, reconnect/disconnect controls, and remote backup restore/browse support.
+- Fixed remote backup listing for Google Drive and added safer remote connection validation.
+- Added loading states, improved normal/custom GUI settings, scheduling controls, localized labels, and the new addon icon.
+
+v1.5.7 (2026-12-10) HOTFIX
 - Fixed runaway backup size: block/char devices, FIFOs and sockets (e.g. Docker's backingFsBlockDev, which points at the raw /storage device) are no longer streamed into the archive
 - Fixed missed backups being suppressed after a failed or aborted attempt; only a fully completed backup counts, and failed attempts retry on the next check
 

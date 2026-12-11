@@ -9,7 +9,7 @@
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-1.5.7-blue.svg)
+![Version](https://img.shields.io/badge/version-1.5.8-blue.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0-green.svg)
 ![Kodi](https://img.shields.io/badge/kodi-20%2B-purple.svg)
 ![LibreELEC](https://img.shields.io/badge/LibreELEC-10.0%2B-orange.svg)
@@ -46,6 +46,14 @@
 - 🔗 Media Sources
 
 ## 📦 Latest Updates
+
+### Version 1.5.8 (December 11, 2026) — Google Drive and usability release
+- Added direct Google Drive storage with browser OAuth authentication and visual folder selection
+- Added secure Vercel OAuth callback and disconnect/reconnect controls
+- Fixed Google Drive remote backup listing, browsing, downloading, and restoring
+- Added resumable Google Drive uploads with progress reporting
+- Improved remote validation, loading states, scheduling controls, and both settings GUIs
+- Added localized Google Drive labels and a new addon icon
 
 ### Version 1.5.7 (December 10, 2026) — HOTFIX
 - Fixed runaway backup size: non-regular files (block/char devices, FIFOs, sockets) are now skipped instead of being streamed into the archive
@@ -149,7 +157,7 @@ I build this project in my free time and don't need donations for myself. If you
 [![PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=KYV9ARF99ZSCE)
 # Google Drive remote storage
 
-Google Drive is supported through `rclone`. Configure an rclone remote named
-`gdrive` on the LibreELEC device, select **Google Drive** in the add-on
-settings, and enter a path such as `gdrive:LibreELEC-backups`. The add-on uses
-`rclone copyto`, `lsf`, and `deletefile` for backup operations.
+Google Drive is supported directly through the add-on. Select **Google Drive**
+as the storage type, choose **Manage Google Drive account**, complete the
+browser login, and use **Select remote folder** to choose the backup folder.
+No rclone installation or command-line configuration is required.
