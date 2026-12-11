@@ -301,8 +301,8 @@ msgid "Google Drive test mode"
 msgstr "Google Drive test mode"
 
 msgctxt "#32181"
-msgid "This app is in test mode.\n\nBefore continuing, send the Google account email address you will use to the addon owner: thedjskywalker [at] gmail [dot] com\n\nThe owner must add it as an authorised test user first. Never send your Google password, client secret, or verification code."
-msgstr "This app is in test mode.\n\nBefore continuing, send the Google account email address you will use to the addon owner: thedjskywalker [at] gmail [dot] com\n\nThe owner must add it as an authorised test user first. Never send your Google password, client secret, or verification code."
+msgid "This app is in test mode.\n\nBefore continuing, send the Google account email address you will use to the addon owner: %s\n\nThe owner must add it as an authorised test user first. Never send your Google password, client secret, or verification code."
+msgstr "This app is in test mode.\n\nBefore continuing, send the Google account email address you will use to the addon owner: %s\n\nThe owner must add it as an authorised test user first. Never send your Google password, client secret, or verification code."
 
 msgctxt "#32182"
 msgid "Select remote folder"

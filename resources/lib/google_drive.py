@@ -32,9 +32,10 @@ class GoogleDrive:
     def authorize(self):
         # Google OAuth is currently restricted to authorised test users. Show
         # this before opening the browser so users know exactly what to do.
+        contact_email = 'thedjskywalker' + '@' + 'gmail' + '.' + 'com'
         xbmcgui.Dialog().ok(
             self.addon.getLocalizedString(32180),
-            self.addon.getLocalizedString(32181)
+            self.addon.getLocalizedString(32181) % contact_email
         )
         state = uuid.uuid4().hex
         link_response = requests.get(AUTH_URL + urllib.parse.quote(state), timeout=30)
