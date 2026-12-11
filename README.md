@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="resources/icon.png" alt="LibreELEC Backupper" width="96" height="96">
+<img src="resources/icon.png" alt="LibreELEC Backupper" width="192" height="192">
 
 # LibreELEC Backupper
 
