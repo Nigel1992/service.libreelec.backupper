@@ -21,6 +21,15 @@ LibreELEC Backupper creates compressed, restorable backup archives of your
 Kodi and LibreELEC setup. It supports local storage and remote destinations,
 including direct Google Drive integration—without rclone.
 
+This Kodi backup addon is designed for LibreELEC users who want reliable,
+automated system backups and easy restores. Use it for Kodi configuration,
+add-on data, media databases, repositories, network settings, and other
+LibreELEC system files.
+
+**Keywords:** LibreELEC backup, Kodi backup addon, Kodi restore, Google Drive
+backup, NAS backup, SMB backup, SFTP backup, scheduled system backup, and
+remote backup for LibreELEC.
+
 
 ## 🌟 Features
 
@@ -164,6 +173,14 @@ The backup rotation feature helps manage your backup files automatically. [Learn
 Google Drive authentication is handled through the add-on’s secure OAuth
 callback. No rclone installation, shell access, or manual remote configuration
 is required.
+
+### Search-friendly help
+
+For setup and troubleshooting, see the [installation guide](https://github.com/Nigel1992/service.libreelec.backupper/wiki/Installation),
+[configuration guide](https://github.com/Nigel1992/service.libreelec.backupper/wiki/Configuration),
+[restore guide](https://github.com/Nigel1992/service.libreelec.backupper/wiki/Restore),
+and [troubleshooting guide](https://github.com/Nigel1992/service.libreelec.backupper/wiki/Troubleshooting).
+The addon supports Kodi 20 and newer on LibreELEC 10 and newer.
 
 ## 💖 Support the Project
 
