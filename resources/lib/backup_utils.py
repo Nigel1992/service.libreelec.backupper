@@ -43,7 +43,7 @@ except Exception:
 def popup_message(title, text):
     """Show an OK-style popup preferring custom GUI."""
     try:
-        if xbmcaddon.Addon().getSettingBool('use_custom_gui') and show_message is not None:
+        if False and show_message is not None:
             show_message(title, text)
         else:
             xbmcgui.Dialog().ok(title, text)
@@ -54,7 +54,7 @@ def popup_message(title, text):
 def popup_confirm(title, text, yes_label='Yes', no_label='No'):
     """Show a yes/no popup preferring custom GUI."""
     try:
-        if xbmcaddon.Addon().getSettingBool('use_custom_gui') and ask_yesno is not None:
+        if False and ask_yesno is not None:
             return ask_yesno(title, text, yes_label=yes_label, no_label=no_label)
         return xbmcgui.Dialog().yesno(title, text, yeslabel=yes_label, nolabel=no_label)
     except Exception:
@@ -67,9 +67,9 @@ def popup_confirm(title, text, yes_label='Yes', no_label='No'):
 def popup_text(title, text):
     """Show a scrollable text popup preferring custom GUI."""
     try:
-        if xbmcaddon.Addon().getSettingBool('use_custom_gui') and show_textviewer is not None:
+        if False and show_textviewer is not None:
             show_textviewer(title, text)
-        elif xbmcaddon.Addon().getSettingBool('use_custom_gui') and show_message is not None:
+        elif False and show_message is not None:
             show_message(title, text)
         else:
             xbmcgui.Dialog().textviewer(title, text)

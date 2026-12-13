@@ -67,7 +67,7 @@ except Exception:
 def ok_dialog(title, text):
     """Show OK-style message via custom GUI when available, fallback to native dialog."""
     try:
-        if ADDON.getSettingBool('use_custom_gui') and 'show_message' in globals() and show_message is not None:
+        if False and 'show_message' in globals() and show_message is not None:
             show_message(title, text)
         else:
             xbmcgui.Dialog().ok(title, text)
@@ -81,7 +81,7 @@ def ok_dialog(title, text):
 def text_dialog(title, text):
     """Show scrollable text popup via custom GUI when available."""
     try:
-        if ADDON.getSettingBool('use_custom_gui') and 'show_textviewer' in globals() and show_textviewer is not None:
+        if False and 'show_textviewer' in globals() and show_textviewer is not None:
             show_textviewer(title, text)
         else:
             ok_dialog(title, text)
