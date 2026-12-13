@@ -534,66 +534,11 @@ class BackupManager:
                 smb_path = self.remote_path.replace(':', '/')  # Just in case there's still a colon
                 if self.remote_username and self.remote_password:
                     remote_url = f"smb://{self.remote_username}:{urllib.parse.quote(self.remote_password)}@{smb_path}"
-                elif self.remote_type == 4:  # WebDAV
-                    # List files via WebDAV
-                    base = self.remote_connection.get('base_url') if isinstance(self.remote_connection, dict) else None
-                    session = self.remote_connection.get('session') if isinstance(self.remote_connection, dict) else None
-                    self._log(f"Listing WebDAV files from: {base}", xbmc.LOGINFO)
-                    self._log(f"Using WebDAV credentials: username={self.remote_username}, password=****************", xbmc.LOGDEBUG)
+                self.remote_connection = remote_url
+                # Test connection by trying to list directory
+                dirs, files = xbmcvfs.listdir(remote_url)
+                return True
 
-                    if not session or not base:
-                        self._log("BackupManager: WebDAV session or base_url missing", xbmc.LOGERROR)
-                        return []
-
-                    try:
-                        response = session.request('PROPFIND', base, headers={'Depth': '1'})
-                    except Exception as e:
-                        self._log(f"BackupManager: WebDAV PROPFIND request failed: {str(e)}", xbmc.LOGERROR)
-                        return []
-
-                    self._log(f"WebDAV PROPFIND response status: {response.status_code}", xbmc.LOGINFO)
-                    self._log(f"WebDAV response headers: {dict(response.headers)}", xbmc.LOGDEBUG)
-                    self._log(f"Raw response text: {response.text}", xbmc.LOGDEBUG)
-
-                    # Accept both 207 (Multi-Status) and 200 OK responses
-                    if response.status_code not in (207, 200):
-                        self._log(f"WebDAV PROPFIND failed with status code: {response.status_code}", xbmc.LOGERROR)
-                        self._log(f"WebDAV response: {response.text}", xbmc.LOGERROR)
-                        return []
-
-                    files = []
-                    try:
-                        # Parse XML response robustly using ElementTree and namespace-agnostic matching
-                        root = ET.fromstring(response.content)
-                        for elem in root.iter():
-                            tag = elem.tag
-                            local = tag.split('}', 1)[1] if '}' in tag else tag
-                            if local.lower() == 'href':
-                                href = elem.text or ''
-                                # Extract filename from href path
-                                parsed = urllib.parse.urlparse(href)
-                                path = parsed.path or href
-                                name = os.path.basename(path.rstrip('/'))
-                                if not name:
-                                    continue
-                                name = urllib.parse.unquote(name)
-                                if name.endswith('.zip') and name not in files:
-                                    files.append(name)
-                            elif local.lower() == 'displayname':
-                                name = (elem.text or '').strip()
-                                if name.endswith('.zip') and name not in files:
-                                    files.append(name)
-                    except Exception as e:
-                        self._log(f"BackupManager: Failed to parse WebDAV PROPFIND response: {str(e)}", xbmc.LOGERROR)
-                        self._log(f"Response text: {response.text}", xbmc.LOGDEBUG)
-                        return []
-
-                    self._log(f"Final list of backup files found: {files}", xbmc.LOGINFO)
-                    self._log(f"Found {len(files)} backup files via WebDAV", xbmc.LOGINFO)
-                    return files
-                    self._log(error_msg, xbmc.LOGERROR)
-                    return False
-                
             elif self.remote_type == 2:  # FTP
                 # Connect to FTP server
                 ftp = ftplib.FTP()
