@@ -619,7 +619,7 @@ def main():
             try:
                 speed = BackupManager().test_upload_speed()
                 current_addon = xbmcaddon.Addon()
-                percent = int(current_addon.getSetting('upload_bandwidth_percent') or 100)
+                percent = int(current_addon.getSettingInt('upload_bandwidth_percent')) or int(current_addon.getSetting('upload_bandwidth_percent') or 100)
                 limit = speed * percent / 100.0
                 xbmcgui.Dialog().ok('Upload speed', 'Measured: %.1f Mbps\nSelected limit: %d%% (%.1f Mbps)' % (speed, percent, limit))
             except Exception as exc:

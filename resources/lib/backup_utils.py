@@ -168,7 +168,7 @@ class BackupManager:
         self.google_drive.notify_token_status()
         try:
             self.upload_speed_mbps = float(self.addon.getSetting('upload_speed_mbps') or 0)
-            self.upload_bandwidth_percent = int(self.addon.getSetting('upload_bandwidth_percent') or 100)
+            self.upload_bandwidth_percent = int(self.addon.getSettingInt('upload_bandwidth_percent')) or int(self.addon.getSetting('upload_bandwidth_percent') or 100)
         except Exception:
             self.upload_speed_mbps, self.upload_bandwidth_percent = 0, 100
         self._webdav_session = None  # Persistent WebDAV session
@@ -181,7 +181,7 @@ class BackupManager:
 
     def upload_limiter(self):
         try:
-            self.upload_bandwidth_percent = int(self.addon.getSetting('upload_bandwidth_percent') or 100)
+            self.upload_bandwidth_percent = int(self.addon.getSettingInt('upload_bandwidth_percent')) or int(self.addon.getSetting('upload_bandwidth_percent') or 100)
         except Exception:
             pass
         if not self.upload_speed_mbps:
