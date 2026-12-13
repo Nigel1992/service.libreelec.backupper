@@ -202,6 +202,10 @@ For setup and troubleshooting, see the [installation guide](https://github.com/N
 and [troubleshooting guide](https://github.com/Nigel1992/service.libreelec.backupper/wiki/Troubleshooting).
 The addon supports Kodi 20 and newer on LibreELEC 10 and newer.
 
+## Contributors
+
+- [vche](https://github.com/vche) — SMB connection regression fix in [pull request #15](https://github.com/Nigel1992/service.libreelec.backupper/pull/15)
+
 ## 💖 Support the Project
 
 Need help or want to discuss LibreELEC Backupper? Join the [Discord community](https://discord.gg/9F2NZuydXT),
