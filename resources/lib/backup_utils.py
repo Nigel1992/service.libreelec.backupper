@@ -180,6 +180,10 @@ class BackupManager:
         self.last_operation_summary = None  # Holds last backup/restore summary for UI display
 
     def upload_limiter(self):
+        try:
+            self.upload_bandwidth_percent = int(self.addon.getSetting('upload_bandwidth_percent') or 100)
+        except Exception:
+            pass
         if not self.upload_speed_mbps:
             try:
                 self.upload_speed_mbps = self.test_upload_speed()
