@@ -18,6 +18,10 @@
         <setting id="remote_key_passphrase" type="text" label="32039" option="hidden" default="" visible="eq(backup_location_type,4)+eq(remote_sftp_use_key,true)" enable="eq(backup_location_type,4)+eq(remote_sftp_use_key,true)"/>
         <setting id="remote_port" type="number" label="32027" default="0" visible="eq(backup_location_type,1)|eq(backup_location_type,2)|eq(backup_location_type,3)|eq(backup_location_type,4)|eq(backup_location_type,5)"/>
         <setting id="test_connection" type="action" label="32029" action="RunScript(service.libreelec.backupper, test_connection)" visible="!eq(backup_location_type,0)"/>
+        <setting id="upload_bandwidth_help" type="action" label="32184" action="RunScript(service.libreelec.backupper, upload_bandwidth_help)" visible="!eq(backup_location_type,0)"/>
+        <setting id="upload_bandwidth_percent" type="slider" label="32186" option="int" range="10,5,100" default="100" visible="!eq(backup_location_type,0)"/>
+        <setting id="upload_speed_mbps" type="number" label="32187" default="0" visible="!eq(backup_location_type,0)"/>
+        <setting id="test_upload_speed" type="action" label="32029" action="RunScript(service.libreelec.backupper, test_upload_speed)" visible="!eq(backup_location_type,0)"/>
         <!-- Retained invisibly so existing pre-1.5.6 settings can be migrated. -->
         <setting id="remote_location_type" type="enum" values="SMB|NFS|FTP|SFTP|WebDAV|Google Drive" default="0" visible="false"/>
         <setting type="sep"/>
@@ -31,14 +35,6 @@
         <setting id="enable_rotation" type="bool" label="32161" default="false" action="RunScript(service.libreelec.backupper, rotation_warning)" option="instance"/>
         <setting id="backup_rotation" type="enum" label="32160" values="Keep Newest|Keep Oldest|Keep Both Ends" default="0" enable="eq(-1,true)" subsetting="true"/>
         <setting id="max_backups" type="slider" label="32150" option="int" range="1,1,10" default="10" format="Keep %d backups" enable="eq(-2,true)" subsetting="true"/>
-    </category>
-
-    <category label="32183">
-        <setting label="32185" type="lsep" visible="!eq(backup_location_type,0)"/>
-        <setting id="upload_bandwidth_percent" type="slider" label="32186" option="int" range="10,5,100" default="100" visible="!eq(backup_location_type,0)"/>
-        <setting id="upload_speed_mbps" type="number" label="32187" default="0" visible="!eq(backup_location_type,0)"/>
-        <setting id="test_upload_speed" type="action" label="32029" action="RunScript(service.libreelec.backupper, test_upload_speed)" visible="!eq(backup_location_type,0)"/>
-        <setting id="upload_bandwidth_help" type="action" label="32184" action="RunScript(service.libreelec.backupper, upload_bandwidth_help)" visible="!eq(backup_location_type,0)"/>
     </category>
 
     <category label="32003"><!-- Backup Items -->
