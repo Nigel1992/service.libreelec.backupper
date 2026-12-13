@@ -42,7 +42,7 @@ class GoogleDrive:
         refresh_expires = int(self.token.get('refresh_token_expires_in', 7 * 86400) or 7 * 86400)
         refresh_remaining = int(obtained + refresh_expires - time.time())
         refresh_days = max(0, refresh_remaining // 86400)
-        return True, 'Google Drive connected. Access token expires in %dh %02dm; reconnect token in about %d days.' % (hours, minutes, refresh_days)
+        return True, 'Google Drive connected. Reauthorization needed in about %d days. Access token refreshes automatically.' % refresh_days
 
     def notify_token_status(self):
         if not self.token:
@@ -52,19 +52,24 @@ class GoogleDrive:
         if not obtained:
             try: obtained = os.path.getmtime(self.token_file)
             except OSError: obtained = time.time()
-        access_remaining = int(obtained + int(self.token.get('expires_in', 3600) or 3600) - time.time())
-        if connected and access_remaining > 1800:
-            return
-        marker = os.path.join(self.profile, '.google_drive_token_warning')
-        today = time.strftime('%Y-%m-%d')
+        refresh_expires = int(self.token.get('refresh_token_expires_in', 7 * 86400) or 7 * 86400)
+        refresh_remaining = int(obtained + refresh_expires - time.time())
+        if connected and refresh_remaining > 86400:
+            # Still show one concise status notification on each Kodi boot.
+            pass
+        marker = os.path.join(self.profile, '.google_drive_token_boot')
         try:
-            if open(marker).read().strip() == today:
+            boot_id = open('/proc/sys/kernel/random/boot_id').read().strip()
+        except IOError:
+            boot_id = time.strftime('%Y-%m-%d')
+        try:
+            if open(marker).read().strip() == boot_id:
                 return
         except IOError:
             pass
         try:
             with open(marker, 'w') as stream:
-                stream.write(today)
+                stream.write(boot_id)
             xbmcgui.Dialog().notification('Google Drive', status, xbmcgui.NOTIFICATION_WARNING, 8000)
         except Exception:
             pass

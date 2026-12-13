@@ -80,6 +80,7 @@ remote backup for LibreELEC.
 - Improved upload-speed testing with three larger samples and reorganized network settings
 - Added Google Drive token status checking with remaining access-token time and expiry warnings
 - Added automatic Google Drive expiry notifications and seven-day test-mode refresh-token tracking for older token files
+- Shows the reauthorization deadline on each Kodi boot and warns when less than 24 hours remain
 
 ### Version 1.5.8 (December 11, 2026) — Google Drive and usability release
 - Added direct Google Drive storage with browser OAuth authentication and visual folder selection
