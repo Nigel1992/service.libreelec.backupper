@@ -17,54 +17,17 @@
         <news>v1.5.9 (2026-12-13) - Remote connection reliability and deployment controls
 - Fixed SMB connection state restoration, anonymous SMB URLs, and credential URL escaping.
 - Restored NFS mount setup and improved FTP passive-mode compatibility.
-- Limited Vercel OAuth deployments to Google OAuth changes committed to main.
+- Limited Vercel OAuth deployments to relevant changes committed to main.
 
 v1.5.8 (2026-12-11) - Google Drive and usability release
 - Added Google Drive remote storage with browser OAuth login, secure Vercel callback, folder browsing, upload progress, reconnect/disconnect controls, and remote backup restore/browse support.
 - Fixed remote backup listing for Google Drive and added safer remote connection validation.
-- Added loading states, improved normal/custom GUI settings, scheduling controls, localized labels, and the new addon icon.
+- Improved remote validation, settings GUIs, scheduling, and localized labels.
 
 v1.5.7 (2026-12-10) HOTFIX
-- Fixed runaway backup size: block/char devices, FIFOs and sockets (e.g. Docker's backingFsBlockDev, which points at the raw /storage device) are no longer streamed into the archive
-- Fixed missed backups being suppressed after a failed or aborted attempt; only a fully completed backup counts, and failed attempts retry on the next check
+- Skipped special files that could cause runaway archive sizes.
+- Ensured failed backups are retried.
 
-v1.5.6 (2026-11-26)
-- Prevented backups from growing on every run by excluding the backup destination and accumulating directories (addon packages, caches, temp files, VCS metadata)
-- Improved backup file collection for both single-file and directory backup items
-
-v1.5.5 (2026-11-05)
-- Replaced the separate Local/Remote and Remote Type settings with one Storage Type selector.
-- Existing configurations are migrated automatically to the matching Local, SMB, NFS, FTP, SFTP, or WebDAV value.
-
-- Fixed SFTP browser parent-directory navigation so `..` opens the actual parent.
-- SFTP browsing can now move above the configured starting path and select the correct absolute location.
-- Updated the Kodi installation package and documentation for the navigation fix.
-
-v1.5.4 (2026-10-29)
-- Simplified remote storage settings and improved absolute SFTP path handling.
-
-v1.5.3 (2026-10-28)
-- Added SSH key authentication for SFTP remote backups, including optional key passphrase.
-- Added interactive SFTP remote browsing and a built-in CLI backend for environments where paramiko cannot be imported.
-- Bundled paramiko and dependencies for common architectures.
-- Added a toggle to use native Kodi dialogs instead of the custom GUI.
-
-v1.5.2 (2026-10-27)
-- Added optional Kodi video database backups using a consistent SQLite snapshot, including WAL data.
-- Restore detects database versions, validates integrity, and preserves an existing database of the same or newer version.
-
-v1.5.0 (2026-04-12) - FEATURE RELEASE
-- Added custom dashboard and backup browser windows with skin XML layouts.
-- New custom settings/help details for better guidance.
-- Added backup summary popup toggle in Notifications.
-- Remote storage usage now visible on dashboard.
-- Improved restore UX with reliable progress and less notification noise.
-- Detailed, colorized operation summaries added.
-- Improved backup detection and date parsing for all naming formats.
-- Hardened restore handling for file permission/path errors.
-- Cleaned up Remote Settings Test Connection diagnostics.
-- Switched all popups to custom GUI dialogs with fallback support.
-- Fixed Credits display and settings navigation edge cases.
 - Automatic mounting/unmounting of addons directory during restore.</news>
         <assets>
             <icon>resources/icon.png</icon>
