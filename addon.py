@@ -344,6 +344,10 @@ def show_main_menu():
             'label': '[COLOR yellow]Settings[/COLOR]',
         },
         {
+            'action': 'upload_bandwidth_help',
+            'label': '[COLOR orange]Upload bandwidth help[/COLOR]',
+        },
+        {
             'action': 'exit',
             'label': '[COLOR red]Exit[/COLOR]',
         },
@@ -446,12 +450,13 @@ def show_main_menu():
                 "Restore Backup",
                 "Browse Backups",
                 "Settings",
+                "Upload bandwidth help",
                 "Exit"
             ]
             selected = xbmcgui.Dialog().select(ADDON_NAME, fallback_options)
-            if selected == -1 or selected == 4:
+            if selected == -1 or selected == 5:
                 return
-            selected_action = ['backup', 'restore', 'browse', 'settings'][selected]
+            selected_action = ['backup', 'restore', 'browse', 'settings', 'upload_bandwidth_help'][selected]
 
         if selected_action in (None, 'exit'):
             return
@@ -489,6 +494,19 @@ def show_main_menu():
                     ADDON.openSettings()
             else:
                 ADDON.openSettings()
+        elif selected_action == 'upload_bandwidth_help':
+            xbmcgui.Dialog().ok(
+                'Upload bandwidth and network lag',
+                'At 100%, a backup can fill your entire upload connection. Other traffic '
+                '(browsing, streaming, calls, gaming, DNS, and other devices) then waits '
+                'in the upload queue, causing lag. This is called bufferbloat.\n\n'
+                'Recommended starting points:\n'
+                '• 70–80%: good balance for most networks\n'
+                '• 50–60%: more room for other users and devices\n'
+                '• 30–40%: best for gaming or video calls\n\n'
+                'The limit applies to Google Drive, SMB, NFS, FTP, SFTP, and WebDAV. '
+                'Choose Settings → Network and upload bandwidth to change it.'
+            )
 
 def backup():
     """Create a backup"""
