@@ -48,14 +48,8 @@ def should_show_backup_summary_popup():
 
 
 def use_custom_gui():
-    """Return True when the user wants custom GUI windows/dialogs."""
-    try:
-        return ADDON.getSettingBool('use_custom_gui')
-    except Exception:
-        try:
-            return str(ADDON.getSetting('use_custom_gui')).lower() in ('true', '1', 'yes')
-        except Exception:
-            return True
+    """Custom windows are retired; always use Kodi's native UI."""
+    return False
 
 def popup_message(title, text):
     """Show a message popup using the custom GUI when available."""

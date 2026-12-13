@@ -3,7 +3,6 @@
     <category label="32001"><!-- General / Storage Settings -->
         <setting label="32110" type="lsep"/><!-- Backup Location -->
         <setting id="enable_verbose_logging" type="bool" label="32170" default="true"/>
-        <setting id="use_custom_gui" type="bool" label="32172" default="false"/>
         <setting id="backup_location_type" type="enum" label="32016" values="Local|SMB|NFS|FTP|SFTP|WebDAV|Google Drive" default="0"/>
         <setting id="backup_location" type="folder" label="32010" default="/storage/backup" option="writeable" visible="eq(backup_location_type,0)"/>
 
