@@ -13,7 +13,7 @@
 
 Reliable, user-friendly backups for LibreELEC and Kodi.
 
-![Version](https://img.shields.io/badge/version-1.5.8-1597D4.svg)
+![Version](https://img.shields.io/badge/version-1.5.9-1597D4.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0-2E7D32.svg)
 ![Kodi](https://img.shields.io/badge/Kodi-20%2B-11B5E4.svg)
 ![LibreELEC](https://img.shields.io/badge/LibreELEC-10%2B-0A84FF.svg)
@@ -69,6 +69,11 @@ remote backup for LibreELEC.
 - 🔗 Media Sources
 
 ## 📦 Latest Updates
+
+### Version 1.5.9 (December 13, 2026) — Remote connection reliability
+- Fixed SMB connection state restoration, anonymous SMB URLs, and credential URL escaping
+- Restored NFS mount setup and improved FTP passive-mode compatibility
+- Limited Vercel OAuth deployments to Google OAuth changes committed to `main`
 
 ### Version 1.5.8 (December 11, 2026) — Google Drive and usability release
 - Added direct Google Drive storage with browser OAuth authentication and visual folder selection

@@ -92,6 +92,6 @@
         <setting type="sep"/>
         <setting label="32113" type="lsep"/><!-- Author -->
         <setting id="author" type="text" label="32114" enable="false"/>
-        <setting id="version" type="text" label="32115" default="1.5.8" enable="false"/>
+        <setting id="version" type="text" label="32115" default="1.5.9" enable="false"/>
     </category>
 </settings>

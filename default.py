@@ -42,7 +42,7 @@ def main():
 
     # Set author and version in settings
     addon.setSetting('author', 'Nigel1992')
-    addon.setSetting('version', 'Version 1.5.4')
+    addon.setSetting('version', 'Version 1.5.9')
 
     # Get command line arguments
     if len(sys.argv) < 2:

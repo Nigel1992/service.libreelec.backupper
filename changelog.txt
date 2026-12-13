@@ -1,3 +1,8 @@
+[B]1.5.9[/B] (2026-12-13) - Remote connection reliability and deployment controls
+- Fixed SMB connection state restoration, anonymous SMB URLs, and credential URL escaping
+- Restored NFS mount setup and improved FTP passive-mode compatibility
+- Limited Vercel OAuth deployments to Google OAuth changes committed to main
+
 [B]1.5.7[/B] (2026-12-10) - HOTFIX
 - Fixed runaway backup size: block/char devices, FIFOs and sockets (e.g. Docker's backingFsBlockDev, which points at the raw /storage device) are no longer streamed into the archive
 - Fixed missed backups being suppressed after a failed or aborted attempt; only a fully completed backup suppresses the retry, and failed attempts retry on the next check
