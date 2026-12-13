@@ -598,7 +598,13 @@ def main():
         elif args == 'google_drive_authorize':
             drive = GoogleDrive()
             if drive.token:
-                xbmcgui.Dialog().ok('Google Drive', 'Google Drive is al gekoppeld.\n\nJe kunt opnieuw koppelen als je van Google-account wilt wisselen.')
+                choice = xbmcgui.Dialog().select('Manage Google Drive account', ['Connect Google Drive', 'Disconnect Google Drive', 'Cancel'])
+                if choice == 0:
+                    drive.disconnect()
+                    drive.authorize()
+                elif choice == 1:
+                    drive.disconnect()
+                    xbmcgui.Dialog().ok('Google Drive', 'Google Drive disconnected.')
             else:
                 drive.authorize()
         elif args == 'google_drive_disconnect':

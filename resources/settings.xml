@@ -10,7 +10,6 @@
         <!-- Remote settings are selected directly by backup_location_type. -->
         <setting id="remote_path" type="text" label="32018" default="" visible="!eq(backup_location_type,0)"/>
         <setting id="google_drive_authorize" type="action" label="Manage Google Drive account" action="RunScript(service.libreelec.backupper, google_drive_authorize)" visible="!eq(backup_location_type,0)"/>
-        <setting id="google_drive_disconnect" type="action" label="Disconnect Google Drive" action="RunScript(service.libreelec.backupper, google_drive_disconnect)" visible="!eq(backup_location_type,0)"/>
         <setting id="browse_remote" type="action" label="32182" action="RunScript(service.libreelec.backupper, browse_remote)" visible="!eq(backup_location_type,0)"/>
         <setting id="remote_username" type="text" label="32019" default="" visible="eq(backup_location_type,1)|eq(backup_location_type,2)|eq(backup_location_type,3)|eq(backup_location_type,4)|eq(backup_location_type,5)"/>
         <setting id="remote_password" type="text" label="32026" option="hidden" default="" visible="eq(backup_location_type,1)|eq(backup_location_type,2)|eq(backup_location_type,3)|eq(backup_location_type,4)|eq(backup_location_type,5)"/>
