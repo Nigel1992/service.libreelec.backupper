@@ -79,6 +79,7 @@ remote backup for LibreELEC.
 - Added automatic upload-speed testing and percentage-based bandwidth limiting for remote backups
 - Improved upload-speed testing with three larger samples and reorganized network settings
 - Added Google Drive token status checking with remaining access-token time and expiry warnings
+- Added automatic Google Drive expiry notifications and seven-day test-mode refresh-token tracking for older token files
 
 ### Version 1.5.8 (December 11, 2026) — Google Drive and usability release
 - Added direct Google Drive storage with browser OAuth authentication and visual folder selection

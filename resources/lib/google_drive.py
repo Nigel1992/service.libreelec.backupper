@@ -26,15 +26,48 @@ class GoogleDrive:
         if not self.token or not self.token.get('access_token'):
             return False, 'Google Drive is not connected.'
         obtained = float(self.token.get('obtained_at', 0) or 0)
+        if not obtained:
+            try:
+                obtained = os.path.getmtime(self.token_file)
+            except OSError:
+                obtained = time.time()
         expires = int(self.token.get('expires_in', 0) or 0)
-        if not obtained or not expires:
-            return True, 'Google Drive is connected. Token expiry is unknown; reconnect if needed.'
+        if not expires:
+            expires = 3600
         remaining = int(obtained + expires - time.time())
         if remaining <= 0:
             return False, 'Google Drive access token has expired. Reconnect Google Drive.'
         hours, seconds = divmod(remaining, 3600)
         minutes = seconds // 60
-        return True, 'Google Drive connected. Access token expires in %dh %02dm.' % (hours, minutes)
+        refresh_expires = int(self.token.get('refresh_token_expires_in', 7 * 86400) or 7 * 86400)
+        refresh_remaining = int(obtained + refresh_expires - time.time())
+        refresh_days = max(0, refresh_remaining // 86400)
+        return True, 'Google Drive connected. Access token expires in %dh %02dm; reconnect token in about %d days.' % (hours, minutes, refresh_days)
+
+    def notify_token_status(self):
+        if not self.token:
+            return
+        connected, status = self.token_status()
+        obtained = float(self.token.get('obtained_at', 0) or 0)
+        if not obtained:
+            try: obtained = os.path.getmtime(self.token_file)
+            except OSError: obtained = time.time()
+        access_remaining = int(obtained + int(self.token.get('expires_in', 3600) or 3600) - time.time())
+        if connected and access_remaining > 1800:
+            return
+        marker = os.path.join(self.profile, '.google_drive_token_warning')
+        today = time.strftime('%Y-%m-%d')
+        try:
+            if open(marker).read().strip() == today:
+                return
+        except IOError:
+            pass
+        try:
+            with open(marker, 'w') as stream:
+                stream.write(today)
+            xbmcgui.Dialog().notification('Google Drive', status, xbmcgui.NOTIFICATION_WARNING, 8000)
+        except Exception:
+            pass
 
     def reload_token(self):
         """Reload a token written by the authorization dialog in this process."""
