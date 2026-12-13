@@ -609,6 +609,14 @@ def main():
                 xbmcgui.Dialog().ok('Google Drive', 'Google Drive is disconnected.')
             else:
                 xbmcgui.Dialog().ok('Google Drive', 'Google Drive is not connected.')
+        elif args == 'test_upload_speed':
+            try:
+                speed = BackupManager().test_upload_speed()
+                percent = int(ADDON.getSetting('upload_bandwidth_percent') or 100)
+                limit = speed * percent / 100.0
+                xbmcgui.Dialog().ok('Upload speed', 'Measured: %.1f Mbps\nSelected limit: %d%% (%.1f Mbps)' % (speed, percent, limit))
+            except Exception as exc:
+                xbmcgui.Dialog().ok('Upload speed', 'Speed test failed:\n%s' % exc)
         elif args == 'test_email':
             test_email()
         elif args == 'menu':

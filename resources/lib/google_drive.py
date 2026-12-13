@@ -92,7 +92,7 @@ class GoogleDrive:
     def folders_in(self, folder_id='root'):
         return [f for f in self.list_files(folder_id) if f.get('mimeType') == 'application/vnd.google-apps.folder']
 
-    def upload(self, local_path, path, name, progress=None):
+    def upload(self, local_path, path, name, progress=None, limiter=None):
         parent = self.folder_id(path)
         metadata = {'name': name, 'parents': [parent]}
         size = os.path.getsize(local_path)
@@ -107,6 +107,7 @@ class GoogleDrive:
                 response = requests.put(upload_url, headers={'Content-Length': str(len(chunk)), 'Content-Range': 'bytes %d-%d/%d' % (sent, end, size), 'Content-Type': 'application/zip'}, data=chunk, timeout=300)
                 if response.status_code not in (200, 201, 308): response.raise_for_status()
                 sent += len(chunk)
+                if limiter: limiter.wait(len(chunk))
                 if progress: progress(sent, size)
         return True
 

@@ -19,6 +19,9 @@
         <setting id="remote_key_passphrase" type="text" label="32039" option="hidden" default="" visible="eq(backup_location_type,4)+eq(remote_sftp_use_key,true)" enable="eq(backup_location_type,4)+eq(remote_sftp_use_key,true)"/>
         <setting id="remote_port" type="number" label="32027" default="0" visible="eq(backup_location_type,1)|eq(backup_location_type,2)|eq(backup_location_type,3)|eq(backup_location_type,4)|eq(backup_location_type,5)"/>
         <setting id="test_connection" type="action" label="32029" action="RunScript(service.libreelec.backupper, test_connection)" visible="!eq(backup_location_type,0)"/>
+        <setting id="upload_bandwidth_percent" type="slider" label="Upload bandwidth (% of tested speed)" option="int" range="10,5,100" default="100" visible="!eq(backup_location_type,0)"/>
+        <setting id="upload_speed_mbps" type="number" label="Tested upload speed (Mbps)" default="0" visible="!eq(backup_location_type,0)"/>
+        <setting id="test_upload_speed" type="action" label="Test upload speed again" action="RunScript(service.libreelec.backupper, test_upload_speed)" visible="!eq(backup_location_type,0)"/>
         <!-- Retained invisibly so existing pre-1.5.6 settings can be migrated. -->
         <setting id="remote_location_type" type="enum" values="SMB|NFS|FTP|SFTP|WebDAV|Google Drive" default="0" visible="false"/>
         <setting type="sep"/>

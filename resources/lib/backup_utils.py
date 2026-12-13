@@ -29,6 +29,7 @@ import xbmcgui
 from .email_utils import EmailNotifier
 from .storage_settings import get_storage_type, STORAGE_TYPES
 from .google_drive import GoogleDrive
+from .bandwidth import UploadLimiter
 
 
 try:
@@ -164,6 +165,11 @@ class BackupManager:
         self._temp_files = set()  # Track temporary files
         self.remote_connection = None
         self.google_drive = GoogleDrive(self.addon)
+        try:
+            self.upload_speed_mbps = float(self.addon.getSetting('upload_speed_mbps') or 0)
+            self.upload_bandwidth_percent = int(self.addon.getSetting('upload_bandwidth_percent') or 100)
+        except Exception:
+            self.upload_speed_mbps, self.upload_bandwidth_percent = 0, 100
         self._webdav_session = None  # Persistent WebDAV session
         self.temp_dir = None  # Initialize temp_dir
         self._cleanup_old_temp_files()  # Clean up any old temp files on startup
@@ -171,6 +177,24 @@ class BackupManager:
         self.current_notification = None  # Track current notification
         self.email_notifier = EmailNotifier()
         self.last_operation_summary = None  # Holds last backup/restore summary for UI display
+
+    def upload_limiter(self):
+        if not self.upload_speed_mbps:
+            try:
+                self.upload_speed_mbps = self.test_upload_speed()
+            except Exception as exc:
+                self._log('Upload speed test unavailable; upload will use full speed: %s' % exc, xbmc.LOGWARNING)
+        return UploadLimiter(self.upload_speed_mbps, self.upload_bandwidth_percent)
+
+    def test_upload_speed(self):
+        started = time.monotonic()
+        payload = b'0' * (2 * 1024 * 1024)
+        response = requests.post('https://speed.cloudflare.com/__up', data=payload, timeout=30)
+        response.raise_for_status()
+        speed = round(len(payload) * 8 / max(0.1, time.monotonic() - started) / 1000000, 1)
+        self.upload_speed_mbps = speed
+        self.addon.setSetting('upload_speed_mbps', str(speed))
+        return speed
 
     def _refresh_logging_flag(self):
         """Refresh verbose logging flag from settings."""
@@ -786,12 +810,14 @@ class BackupManager:
             # Show initial upload notification
             self.notify("Uploading backup...", persistent=True)
             self.update_progress(0, "Uploading backup...", f"Size: {file_size_str}")
+            upload_limiter = self.upload_limiter()
 
             if self.remote_type == 5:  # Google Drive
                 if not self.remote_connection:
                     return False
                 return self.google_drive.upload(local_path, self.remote_path, remote_filename,
-                                                progress=lambda sent, total: self._upload_progress_callback(sent, total))
+                                                progress=lambda sent, total: self._upload_progress_callback(sent, total),
+                                                limiter=upload_limiter)
             elif self.remote_type == 0:  # SMB
                 remote_path = self.get_remote_path(remote_filename)
                 self._log(f"BackupManager: SMB upload to {remote_path}", xbmc.LOGINFO)
@@ -808,6 +834,7 @@ class BackupManager:
                                 break
                                 
                             remote_file.write(chunk)
+                            upload_limiter.wait(len(chunk))
                             bytes_uploaded += len(chunk)
                             current_time = time.time()
                             
