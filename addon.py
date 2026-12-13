@@ -632,6 +632,21 @@ def main():
             except Exception as exc:
                 progress.close()
                 xbmcgui.Dialog().ok('Upload speed', 'Speed test failed:\n%s' % exc)
+        elif args == 'upload_bandwidth_help':
+            xbmcgui.Dialog().ok(
+                'Upload bandwidth and network lag',
+                'The percentage limits how much of your measured upload speed a backup may use.\n\n'
+                'At 100%, the backup can fill the entire upstream connection. This can make '
+                'web browsing, streaming, gaming, DNS, and other devices feel slow because '
+                'their traffic has to wait in the upload queue (bufferbloat).\n\n'
+                'Recommended starting points:\n'
+                '• 70–80%: good balance for most networks\n'
+                '• 50–60%: leave more room for other users\n'
+                '• 30–40%: best for gaming or calls\n\n'
+                'Run Measure upload speed after changing the percentage. Close settings first '
+                'so the new value is saved. The selected limit applies to remote backups on '
+                'Google Drive, SMB, NFS, FTP, SFTP, and WebDAV.'
+            )
         elif args == 'test_email':
             test_email()
         elif args == 'menu':
