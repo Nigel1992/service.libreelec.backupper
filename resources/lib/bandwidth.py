@@ -15,3 +15,14 @@ class UploadLimiter:
         delay = self.sent / self.rate - (time.monotonic() - self.started)
         if delay > 0:
             time.sleep(delay)
+
+
+class ThrottledReader:
+    def __init__(self, stream, limiter):
+        self.stream, self.limiter = stream, limiter
+
+    def read(self, size=-1):
+        data = self.stream.read(size)
+        if data:
+            self.limiter.wait(len(data))
+        return data

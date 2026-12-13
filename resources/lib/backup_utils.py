@@ -29,7 +29,7 @@ import xbmcgui
 from .email_utils import EmailNotifier
 from .storage_settings import get_storage_type, STORAGE_TYPES
 from .google_drive import GoogleDrive
-from .bandwidth import UploadLimiter
+from .bandwidth import UploadLimiter, ThrottledReader
 
 
 try:
@@ -856,7 +856,7 @@ class BackupManager:
                     return False
                 dest_path = os.path.join(self.remote_connection, remote_filename)
                 self._log(f"BackupManager: NFS upload dest={dest_path}", xbmc.LOGINFO)
-                self.buffered_copy(local_path, dest_path, file_size, 0, file_size)
+                self.buffered_copy(local_path, dest_path, file_size, 0, file_size, upload_limiter)
                 
             elif self.remote_type == 2:  # FTP
                 if not self.remote_connection:
@@ -866,7 +866,7 @@ class BackupManager:
                     self._log(f"BackupManager: FTP STOR {remote_filename}", xbmc.LOGINFO)
                     self.remote_connection.storbinary(
                         f'STOR {remote_filename}',
-                        local_file,
+                        ThrottledReader(local_file, upload_limiter),
                         callback=lambda sent: self._upload_progress_callback(sent, file_size)
                     )
                 
@@ -878,7 +878,9 @@ class BackupManager:
                 def progress_callback(sent, total):
                     self._upload_progress_callback(sent, total)
                 
-                self.remote_connection.put(local_path, remote_filename, callback=progress_callback)
+                with open(local_path, 'rb') as local_file:
+                    self.remote_connection.putfo(ThrottledReader(local_file, upload_limiter), remote_filename,
+                                                file_size=file_size, callback=progress_callback)
                 
             elif self.remote_type == 4:  # WebDAV
                 if not self.remote_connection:
@@ -889,7 +891,7 @@ class BackupManager:
                 self._log(f"BackupManager: WebDAV PUT {url}", xbmc.LOGINFO)
                 
                 with open(local_path, 'rb') as local_file:
-                    response = session.put(url, data=self._create_upload_generator(local_file, file_size))
+                    response = session.put(url, data=self._create_upload_generator(local_file, file_size, upload_limiter))
                     
                 if response.status_code not in [200, 201, 204]:
                     self._log(f"BackupManager: WebDAV upload failed status={response.status_code} text={response.text}", xbmc.LOGERROR)
@@ -918,7 +920,7 @@ class BackupManager:
             f"{sent_str} / {total_str}"
         )
         
-    def _create_upload_generator(self, file_obj, total_size):
+    def _create_upload_generator(self, file_obj, total_size, limiter=None):
         """Create a generator for uploading files with progress tracking"""
         bytes_uploaded = 0
         chunk_size = 8192  # 8KB chunks
@@ -929,6 +931,9 @@ class BackupManager:
             chunk = file_obj.read(chunk_size)
             if not chunk:
                 break
+
+            if limiter:
+                limiter.wait(len(chunk))
                 
             bytes_uploaded += len(chunk)
             current_time = time.time()
@@ -2121,7 +2126,7 @@ class BackupManager:
         self.close_progress()
         self.cleanup_resources()
 
-    def buffered_copy(self, source, dest, file_size, processed_size, total_size):
+    def buffered_copy(self, source, dest, file_size, processed_size, total_size, limiter=None):
         """Copy file with progress tracking"""
         CHUNK_SIZE = 8192  # 8KB chunks
         bytes_copied = 0
@@ -2136,6 +2141,8 @@ class BackupManager:
                     break
                 
                 dst.write(chunk)
+                if limiter:
+                    limiter.wait(len(chunk))
                 bytes_copied += len(chunk)
                 current_time = time.time()
                 
