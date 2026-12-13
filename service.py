@@ -8,6 +8,7 @@ import xbmcaddon
 import xbmcvfs
 from datetime import datetime, timedelta, time
 from resources.lib.backup_utils import BackupManager
+from resources.lib.google_drive import GoogleDrive
 
 ADDON = xbmcaddon.Addon()
 ADDON_ID = ADDON.getAddonInfo('id')
@@ -199,6 +200,14 @@ def main():
     
     # Log service start
     log("Service started", xbmc.LOGINFO)
+
+    # Report Google Drive reauthorization status once per Kodi boot. Keep this
+    # isolated so a missing/corrupt token can never prevent the service from
+    # starting or scheduling backups.
+    try:
+        GoogleDrive().notify_token_status()
+    except Exception as exc:
+        log("Google Drive token status check failed: %s" % exc, xbmc.LOGWARNING)
     
     # Main loop
     while not monitor.abortRequested():
