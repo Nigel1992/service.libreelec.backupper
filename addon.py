@@ -616,13 +616,21 @@ def main():
             else:
                 xbmcgui.Dialog().ok('Google Drive', 'Google Drive is not connected.')
         elif args == 'test_upload_speed':
+            progress = xbmcgui.DialogProgress()
             try:
-                speed = BackupManager().test_upload_speed()
+                progress.create('Upload speed test', 'Preparing test...')
+                speed = BackupManager().test_upload_speed(
+                    progress_callback=lambda percent, message: progress.update(percent, message)
+                )
                 current_addon = xbmcaddon.Addon()
                 percent = int(current_addon.getSettingInt('upload_bandwidth_percent')) or int(current_addon.getSetting('upload_bandwidth_percent') or 100)
                 limit = speed * percent / 100.0
+                progress.update(100, 'Complete: %.1f Mbps (limit %.1f Mbps)' % (speed, limit))
+                xbmc.sleep(500)
+                progress.close()
                 xbmcgui.Dialog().ok('Upload speed', 'Measured: %.1f Mbps\nSelected limit: %d%% (%.1f Mbps)' % (speed, percent, limit))
             except Exception as exc:
+                progress.close()
                 xbmcgui.Dialog().ok('Upload speed', 'Speed test failed:\n%s' % exc)
         elif args == 'test_email':
             test_email()

@@ -191,14 +191,18 @@ class BackupManager:
                 self._log('Upload speed test unavailable; upload will use full speed: %s' % exc, xbmc.LOGWARNING)
         return UploadLimiter(self.upload_speed_mbps, self.upload_bandwidth_percent)
 
-    def test_upload_speed(self):
+    def test_upload_speed(self, progress_callback=None):
         samples = []
         payload = b'0' * (8 * 1024 * 1024)
-        for _ in range(3):
+        for sample in range(3):
+            if progress_callback:
+                progress_callback(sample * 33, 'Uploading speed-test sample %d of 3...' % (sample + 1))
             started = time.monotonic()
             response = requests.post('https://speed.cloudflare.com/__up', data=payload, timeout=60)
             response.raise_for_status()
             samples.append(len(payload) * 8 / max(0.1, time.monotonic() - started) / 1000000)
+            if progress_callback:
+                progress_callback((sample + 1) * 33, 'Sample %d: %.1f Mbps' % (sample + 1, samples[-1]))
         speed = round(sum(samples) / len(samples), 1)
         self.upload_speed_mbps = speed
         self.addon.setSetting('upload_speed_mbps', str(speed))
