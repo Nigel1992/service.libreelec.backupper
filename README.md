@@ -204,7 +204,7 @@ The addon supports Kodi 20 and newer on LibreELEC 10 and newer.
 
 ## Contributors
 
-- [vche](https://github.com/vche) — SMB connection regression fix in [pull request #15](https://github.com/Nigel1992/service.libreelec.backupper/pull/15)
+- [vche](https://github.com/vche) — SMB connection regression fix in [pull request #15](https://github.com/Nigel1992/service.libreelec.backupper/pull/15), incorporated in v1.5.9
 
 ## 💖 Support the Project
 
