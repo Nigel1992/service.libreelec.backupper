@@ -628,7 +628,12 @@ def main():
                 progress.update(100, 'Complete: %.1f Mbps (limit %.1f Mbps)' % (speed, limit))
                 xbmc.sleep(500)
                 progress.close()
-                xbmcgui.Dialog().ok('Upload speed', 'Measured: %.1f Mbps\nSelected limit: %d%% (%.1f Mbps)' % (speed, percent, limit))
+                xbmcgui.Dialog().ok('Upload speed', 'Measured: %.1f Mbps\nSelected limit: %d%% (%.1f Mbps)\n\n'
+                    'Using 100%% may saturate your upload connection and cause network lag. '
+                    'For most networks, 70–80%% is a good starting point. Lower it to 50–60%% '
+                    'if other people or devices need more bandwidth.\n\n'
+                    'For a full explanation, choose “Why can 100%% cause network lag?” in this settings category.'
+                    % (speed, percent, limit))
             except Exception as exc:
                 progress.close()
                 xbmcgui.Dialog().ok('Upload speed', 'Speed test failed:\n%s' % exc)
