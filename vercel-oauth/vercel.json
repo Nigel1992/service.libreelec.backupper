@@ -1,1 +1,1 @@
-{"functions":{"api/index.js":{"maxDuration":10}}}
+{"ignoreCommand":"if [ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]; then exit 0; fi; git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" \"$VERCEL_GIT_COMMIT_SHA\" -- vercel-oauth/","functions":{"api/index.js":{"maxDuration":10}}}
