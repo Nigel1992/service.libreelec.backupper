@@ -531,74 +531,50 @@ class BackupManager:
                 # Construct SMB URL properly
                 # remote_path is in format: server/share
                 # Convert to: smb://server/share
-                smb_path = self.remote_path.replace(':', '/')  # Just in case there's still a colon
+                smb_path = (self.remote_path or '').strip()
+                if smb_path.startswith('smb://'):
+                    smb_path = smb_path[6:]
+                smb_path = smb_path.replace(':', '/')
                 if self.remote_username and self.remote_password:
-                    remote_url = f"smb://{self.remote_username}:{urllib.parse.quote(self.remote_password)}@{smb_path}"
-                elif self.remote_type == 4:  # WebDAV
-                    # List files via WebDAV
-                    base = self.remote_connection.get('base_url') if isinstance(self.remote_connection, dict) else None
-                    session = self.remote_connection.get('session') if isinstance(self.remote_connection, dict) else None
-                    self._log(f"Listing WebDAV files from: {base}", xbmc.LOGINFO)
-                    self._log(f"Using WebDAV credentials: username={self.remote_username}, password=****************", xbmc.LOGDEBUG)
+                    remote_url = (
+                        f"smb://{urllib.parse.quote(self.remote_username, safe='')}:"
+                        f"{urllib.parse.quote(self.remote_password, safe='')}@{smb_path}"
+                    )
+                else:
+                    remote_url = f"smb://{smb_path}"
+                self.remote_connection = remote_url
+                xbmcvfs.listdir(remote_url)
+                return True
 
-                    if not session or not base:
-                        self._log("BackupManager: WebDAV session or base_url missing", xbmc.LOGERROR)
-                        return []
-
-                    try:
-                        response = session.request('PROPFIND', base, headers={'Depth': '1'})
-                    except Exception as e:
-                        self._log(f"BackupManager: WebDAV PROPFIND request failed: {str(e)}", xbmc.LOGERROR)
-                        return []
-
-                    self._log(f"WebDAV PROPFIND response status: {response.status_code}", xbmc.LOGINFO)
-                    self._log(f"WebDAV response headers: {dict(response.headers)}", xbmc.LOGDEBUG)
-                    self._log(f"Raw response text: {response.text}", xbmc.LOGDEBUG)
-
-                    # Accept both 207 (Multi-Status) and 200 OK responses
-                    if response.status_code not in (207, 200):
-                        self._log(f"WebDAV PROPFIND failed with status code: {response.status_code}", xbmc.LOGERROR)
-                        self._log(f"WebDAV response: {response.text}", xbmc.LOGERROR)
-                        return []
-
-                    files = []
-                    try:
-                        # Parse XML response robustly using ElementTree and namespace-agnostic matching
-                        root = ET.fromstring(response.content)
-                        for elem in root.iter():
-                            tag = elem.tag
-                            local = tag.split('}', 1)[1] if '}' in tag else tag
-                            if local.lower() == 'href':
-                                href = elem.text or ''
-                                # Extract filename from href path
-                                parsed = urllib.parse.urlparse(href)
-                                path = parsed.path or href
-                                name = os.path.basename(path.rstrip('/'))
-                                if not name:
-                                    continue
-                                name = urllib.parse.unquote(name)
-                                if name.endswith('.zip') and name not in files:
-                                    files.append(name)
-                            elif local.lower() == 'displayname':
-                                name = (elem.text or '').strip()
-                                if name.endswith('.zip') and name not in files:
-                                    files.append(name)
-                    except Exception as e:
-                        self._log(f"BackupManager: Failed to parse WebDAV PROPFIND response: {str(e)}", xbmc.LOGERROR)
-                        self._log(f"Response text: {response.text}", xbmc.LOGDEBUG)
-                        return []
-
-                    self._log(f"Final list of backup files found: {files}", xbmc.LOGINFO)
-                    self._log(f"Found {len(files)} backup files via WebDAV", xbmc.LOGINFO)
-                    return files
-                    self._log(error_msg, xbmc.LOGERROR)
+            elif self.remote_type == 1:  # NFS
+                nfs_path = (self.remote_path or '').strip()
+                if ':' not in nfs_path:
+                    parts = nfs_path.split('/', 1)
+                    if len(parts) == 2:
+                        nfs_path = f"{parts[0]}:/{parts[1]}"
+                if not nfs_path or ':' not in nfs_path:
+                    self._log(f"Invalid NFS path: {self.remote_path}", xbmc.LOGERROR)
                     return False
+                mount_point = os.path.join(xbmcvfs.translatePath('special://temp'), 'libreelec_backupper_nfs')
+                os.makedirs(mount_point, exist_ok=True)
+                subprocess.call(["umount", mount_point], stderr=subprocess.DEVNULL)
+                result = subprocess.call(
+                    ["mount", "-t", "nfs", "-o", "soft,timeo=10,retrans=2,nolock", nfs_path, mount_point],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                )
+                if result != 0:
+                    self._log(f"NFS mount failed with result code: {result}", xbmc.LOGERROR)
+                    return False
+                os.listdir(mount_point)
+                self.remote_connection = mount_point
+                return True
                 
             elif self.remote_type == 2:  # FTP
                 # Connect to FTP server
                 ftp = ftplib.FTP()
                 ftp.connect(self.remote_path.split('/')[0], self.remote_port)
                 ftp.login(self.remote_username, self.remote_password)
+                ftp.set_pasv(True)
                 
                 # Change to the specified directory if provided
                 if '/' in self.remote_path:
