@@ -329,23 +329,23 @@ def show_main_menu():
     menu_items = [
         {
             'action': 'backup',
-            'label': 'Create Backup',
+            'label': '[COLOR green]Create Backup[/COLOR]',
         },
         {
             'action': 'restore',
-            'label': 'Restore Backup',
+            'label': '[COLOR blue]Restore Backup[/COLOR]',
         },
         {
             'action': 'browse',
-            'label': 'Browse Backups',
+            'label': '[COLOR blue]Browse Backups[/COLOR]',
         },
         {
             'action': 'settings',
-            'label': 'Settings',
+            'label': '[COLOR yellow]Settings[/COLOR]',
         },
         {
             'action': 'exit',
-            'label': 'Exit',
+            'label': '[COLOR red]Exit[/COLOR]',
         },
     ]
 
@@ -599,7 +599,7 @@ def main():
             drive = GoogleDrive()
             if drive.token:
                 connected, status = drive.token_status()
-                choice = xbmcgui.Dialog().select(status, ['Reconnect Google Drive', 'Disconnect Google Drive', 'Cancel'])
+                choice = xbmcgui.Dialog().select(status, ['[COLOR green]Reconnect Google Drive[/COLOR]', '[COLOR red]Disconnect Google Drive[/COLOR]', '[COLOR grey]Cancel[/COLOR]'])
                 if choice == 0:
                     drive.disconnect()
                     drive.authorize()
@@ -618,7 +618,8 @@ def main():
         elif args == 'test_upload_speed':
             try:
                 speed = BackupManager().test_upload_speed()
-                percent = int(ADDON.getSetting('upload_bandwidth_percent') or 100)
+                current_addon = xbmcaddon.Addon()
+                percent = int(current_addon.getSetting('upload_bandwidth_percent') or 100)
                 limit = speed * percent / 100.0
                 xbmcgui.Dialog().ok('Upload speed', 'Measured: %.1f Mbps\nSelected limit: %d%% (%.1f Mbps)' % (speed, percent, limit))
             except Exception as exc:
