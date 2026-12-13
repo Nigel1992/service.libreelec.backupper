@@ -3,7 +3,6 @@
 
 import os
 import sys
-import time as time_module
 import xbmc
 import xbmcaddon
 import xbmcvfs
@@ -206,9 +205,6 @@ def main():
     # isolated so a missing/corrupt token can never prevent the service from
     # starting or scheduling backups.
     try:
-        # Kodi can start services before the GUI notification window is ready.
-        # Give the GUI a moment so the boot notification is visible.
-        time_module.sleep(10)
         log("Checking Google Drive token status on boot", xbmc.LOGINFO)
         GoogleDrive().notify_token_status()
         log("Google Drive boot token status check complete", xbmc.LOGINFO)
