@@ -2,6 +2,7 @@
 - Fixed SMB connection state restoration, anonymous SMB URLs, and credential URL escaping
 - Restored NFS mount setup and improved FTP passive-mode compatibility
 - Limited Vercel OAuth deployments to Google OAuth changes committed to main
+- Fixed Kodi addon-checker validation issues in metadata length and icon dimensions
 
 [B]1.5.7[/B] (2026-12-10) - HOTFIX
 - Fixed runaway backup size: block/char devices, FIFOs and sockets (e.g. Docker's backingFsBlockDev, which points at the raw /storage device) are no longer streamed into the archive

@@ -18,6 +18,7 @@
 - Fixed SMB connection state restoration, anonymous SMB URLs, and credential URL escaping.
 - Restored NFS mount setup and improved FTP passive-mode compatibility.
 - Limited Vercel OAuth deployments to relevant changes committed to main.
+- Fixed Kodi addon-checker validation issues in metadata length and icon dimensions.
 
 v1.5.8 (2026-12-11) - Google Drive and usability release
 - Added Google Drive remote storage with browser OAuth login, secure Vercel callback, folder browsing, upload progress, reconnect/disconnect controls, and remote backup restore/browse support.
