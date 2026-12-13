@@ -632,6 +632,14 @@ def main():
             except Exception as exc:
                 progress.close()
                 xbmcgui.Dialog().ok('Upload speed', 'Speed test failed:\n%s' % exc)
+        elif args == 'apply_upload_bandwidth':
+            # Kodi commits settings when the settings dialog closes. Close it
+            # before reloading the addon so the next speed test sees the new value.
+            xbmc.executebuiltin('Addon.CloseSettings')
+            xbmc.sleep(500)
+            current_addon = xbmcaddon.Addon()
+            percent = int(current_addon.getSettingInt('upload_bandwidth_percent')) or int(current_addon.getSetting('upload_bandwidth_percent') or 100)
+            xbmcgui.Dialog().notification('Upload bandwidth', 'Applied: %d%%' % percent, xbmcgui.NOTIFICATION_INFO, 4000)
         elif args == 'test_email':
             test_email()
         elif args == 'menu':
