@@ -1,6 +1,27 @@
 # LibreELEC Backupper Release Notes
 
-## Latest Release: 1.5.7 (2026-12-10) — HOTFIX
+## Latest Release: 1.5.9 (2026-12-13) — Remote reliability, bandwidth control, and Google Drive status
+
+- Fixed SMB connection-state restoration, anonymous SMB URLs, and escaping of SMB credentials containing special characters
+- Restored NFS mount setup and improved FTP passive-mode compatibility
+- Reloaded Google Drive tokens immediately after OAuth, so the first backup works without restarting Kodi
+- Added Google Drive account management with reconnect/disconnect controls
+- Added Google Drive access-token status, automatic refresh handling, and reauthorization tracking for older test-mode token files
+- Shows a Google Drive reauthorization status notification once per Kodi boot and warns when less than 24 hours remain
+- Added upload-speed measurement with visible progress and percentage-based upload bandwidth limiting for Google Drive, SMB, NFS, FTP, SFTP, and WebDAV
+- Organised network/upload settings and made the selected bandwidth percentage apply when settings are closed
+- Removed the duplicate successful-connection popup and added clearer colour-coded main-menu actions
+- Fixed Kodi add-on checker validation issues in metadata length and icon dimensions
+- Restricted Vercel OAuth deployments to relevant Google OAuth changes committed to `main`
+
+## Release: 1.5.8 (2026-12-11) — Google Drive and usability release
+
+- Added direct Google Drive storage with browser OAuth authentication, folder selection, resumable uploads, progress reporting, browsing, and restore support
+- Added secure Vercel OAuth callback and reconnect/disconnect controls
+- Improved remote validation, loading states, scheduling controls, settings GUIs, and localized Google Drive labels
+- Added the new add-on icon
+
+## Release: 1.5.7 (2026-12-10) — HOTFIX
 
 - Fixed runaway backup size: non-regular files (block/char devices, FIFOs, sockets) are now skipped instead of being streamed into the archive
 - This specifically fixes Docker's `backingFsBlockDev`, which points at the raw `/storage` block device and could grow a backup to the full partition size
@@ -26,6 +47,7 @@
 
 ## Release Note Files
 
+- [release_notes_1.5.9.md](release_notes_1.5.9.md)
 - [release_notes_1.5.7.md](release_notes_1.5.7.md)
 - [release_notes_1.5.6.md](release_notes_1.5.6.md)
 - [release_notes_1.5.2.md](release_notes_1.5.2.md)
