@@ -587,9 +587,8 @@ def main():
                 
                 progress.close()
                 
-                if result:
-                    popup_message(ADDON_NAME, "Connection successful!")
-                # No else needed as test_connection_with_params will show error dialogs
+                # The protocol-specific tester owns the result dialog. Do not
+                # show a second generic success message here.
                 
             except Exception as e:
                 if 'progress' in locals() and progress:
