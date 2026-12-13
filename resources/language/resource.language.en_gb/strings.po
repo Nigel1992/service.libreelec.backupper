@@ -114,6 +114,26 @@ msgctxt "#32039"
 msgid "Key Passphrase"
 msgstr "Key Passphrase"
 
+msgctxt "#32183"
+msgid "Network and upload bandwidth"
+msgstr "Network and upload bandwidth"
+
+msgctxt "#32184"
+msgid "Why can 100% cause network lag?"
+msgstr "Why can 100% cause network lag?"
+
+msgctxt "#32185"
+msgid "Guidance: 100% can saturate upload and cause lag; 70–80% is a good starting point"
+msgstr "Guidance: 100% can saturate upload and cause lag; 70–80% is a good starting point"
+
+msgctxt "#32186"
+msgid "Upload bandwidth used (%) — 100% may cause network lag; close settings to apply"
+msgstr "Upload bandwidth used (%) — 100% may cause network lag; close settings to apply"
+
+msgctxt "#32187"
+msgid "Measured upload speed (Mbps)"
+msgstr "Measured upload speed (Mbps)"
+
 msgctxt "#32030"
 msgid "Configuration Files"
 msgstr "Configuration Files"

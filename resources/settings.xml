@@ -33,12 +33,12 @@
         <setting id="max_backups" type="slider" label="32150" option="int" range="1,1,10" default="10" format="Keep %d backups" enable="eq(-2,true)" subsetting="true"/>
     </category>
 
-    <category label="Network and upload bandwidth">
-        <setting label="Guidance: 100% can saturate upload and cause lag; 70–80% is a good starting point" type="lsep" visible="!eq(backup_location_type,0)"/>
-        <setting id="upload_bandwidth_percent" type="slider" label="Upload bandwidth used (%) — 100% may cause network lag; close settings to apply" option="int" range="10,5,100" default="100" visible="!eq(backup_location_type,0)"/>
-        <setting id="upload_speed_mbps" type="number" label="Measured upload speed (Mbps)" default="0" visible="!eq(backup_location_type,0)"/>
-        <setting id="test_upload_speed" type="action" label="Measure upload speed" action="RunScript(service.libreelec.backupper, test_upload_speed)" visible="!eq(backup_location_type,0)"/>
-        <setting id="upload_bandwidth_help" type="action" label="Why can 100% cause network lag?" action="RunScript(service.libreelec.backupper, upload_bandwidth_help)" visible="!eq(backup_location_type,0)"/>
+    <category label="32183">
+        <setting label="32185" type="lsep" visible="!eq(backup_location_type,0)"/>
+        <setting id="upload_bandwidth_percent" type="slider" label="32186" option="int" range="10,5,100" default="100" visible="!eq(backup_location_type,0)"/>
+        <setting id="upload_speed_mbps" type="number" label="32187" default="0" visible="!eq(backup_location_type,0)"/>
+        <setting id="test_upload_speed" type="action" label="32029" action="RunScript(service.libreelec.backupper, test_upload_speed)" visible="!eq(backup_location_type,0)"/>
+        <setting id="upload_bandwidth_help" type="action" label="32184" action="RunScript(service.libreelec.backupper, upload_bandwidth_help)" visible="!eq(backup_location_type,0)"/>
     </category>
 
     <category label="32003"><!-- Backup Items -->
