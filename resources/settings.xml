@@ -8,19 +8,19 @@
 
         <!-- Remote settings are selected directly by backup_location_type. -->
         <setting id="remote_path" type="text" label="32018" default="" visible="!eq(backup_location_type,0)"/>
-        <setting id="google_drive_authorize" type="action" label="Manage Google Drive account" action="RunScript(service.libreelec.backupper, google_drive_authorize)" visible="!eq(backup_location_type,0)"/>
-        <setting id="browse_remote" type="action" label="32182" action="RunScript(service.libreelec.backupper, browse_remote)" visible="!eq(backup_location_type,0)"/>
+        <setting id="google_drive_authorize" type="action" label="Manage Google Drive account" action="RunScript(service.libreelec.backupper, google_drive_authorize)" option="close" visible="!eq(backup_location_type,0)"/>
+        <setting id="browse_remote" type="action" label="32182" action="RunScript(service.libreelec.backupper, browse_remote)" option="close" visible="!eq(backup_location_type,0)"/>
         <setting id="remote_username" type="text" label="32019" default="" visible="eq(backup_location_type,1)|eq(backup_location_type,2)|eq(backup_location_type,3)|eq(backup_location_type,4)|eq(backup_location_type,5)"/>
         <setting id="remote_password" type="text" label="32026" option="hidden" default="" visible="eq(backup_location_type,1)|eq(backup_location_type,2)|eq(backup_location_type,3)|eq(backup_location_type,4)|eq(backup_location_type,5)"/>
         <setting id="remote_sftp_use_key" type="bool" label="32037" default="false" visible="eq(backup_location_type,4)" enable="eq(backup_location_type,4)"/>
         <setting id="remote_private_key" type="file" label="32038" default="" visible="eq(backup_location_type,4)+eq(remote_sftp_use_key,true)" enable="eq(backup_location_type,4)+eq(remote_sftp_use_key,true)"/>
         <setting id="remote_key_passphrase" type="text" label="32039" option="hidden" default="" visible="eq(backup_location_type,4)+eq(remote_sftp_use_key,true)" enable="eq(backup_location_type,4)+eq(remote_sftp_use_key,true)"/>
         <setting id="remote_port" type="number" label="32027" default="0" visible="eq(backup_location_type,1)|eq(backup_location_type,2)|eq(backup_location_type,3)|eq(backup_location_type,4)|eq(backup_location_type,5)"/>
-        <setting id="test_connection" type="action" label="32029" action="RunScript(service.libreelec.backupper, test_connection)" visible="!eq(backup_location_type,0)"/>
-        <setting id="upload_bandwidth_help" type="action" label="32184" action="RunScript(service.libreelec.backupper, upload_bandwidth_help)" visible="!eq(backup_location_type,0)"/>
+        <setting id="test_connection" type="action" label="32029" action="RunScript(service.libreelec.backupper, test_connection)" option="close" visible="!eq(backup_location_type,0)"/>
+        <setting id="upload_bandwidth_help" type="action" label="32184" action="RunScript(service.libreelec.backupper, upload_bandwidth_help)" option="close" visible="!eq(backup_location_type,0)"/>
         <setting id="upload_bandwidth_percent" type="slider" label="32186" option="int" range="10,5,100" default="100" visible="!eq(backup_location_type,0)"/>
         <setting id="upload_speed_mbps" type="number" label="32187" default="0" visible="!eq(backup_location_type,0)"/>
-        <setting id="test_upload_speed" type="action" label="32029" action="RunScript(service.libreelec.backupper, test_upload_speed)" visible="!eq(backup_location_type,0)"/>
+        <setting id="test_upload_speed" type="action" label="32029" action="RunScript(service.libreelec.backupper, test_upload_speed)" option="close" visible="!eq(backup_location_type,0)"/>
         <!-- Retained invisibly so existing pre-1.5.6 settings can be migrated. -->
         <setting id="remote_location_type" type="enum" values="SMB|NFS|FTP|SFTP|WebDAV|Google Drive" default="0" visible="false"/>
         <setting type="sep"/>
@@ -46,9 +46,9 @@
     </category>
 
     <category label="32004"><!-- Actions -->
-        <setting id="backup_now" type="action" label="32070" action="RunScript(service.libreelec.backupper, backup_now)"/>
-        <setting id="restore_backup" type="action" label="32071" action="RunScript(service.libreelec.backupper, restore)"/>
-        <setting id="view_backups" type="action" label="32072" action="RunScript(service.libreelec.backupper, view)"/>
+        <setting id="backup_now" type="action" label="32070" action="RunScript(service.libreelec.backupper, backup_now)" option="close"/>
+        <setting id="restore_backup" type="action" label="32071" action="RunScript(service.libreelec.backupper, restore)" option="close"/>
+        <setting id="view_backups" type="action" label="32072" action="RunScript(service.libreelec.backupper, view)" option="close"/>
     </category>
 
     <category label="32006"><!-- Scheduler -->
@@ -84,7 +84,7 @@
         <setting id="smtp_from" type="text" label="32126" default="" enable="eq(-5,true)" subsetting="true"/>
         <setting id="smtp_to" type="text" label="32127" default="" enable="eq(-6,true)" subsetting="true"/>
         <setting id="smtp_use_tls" type="bool" label="32128" default="true" enable="eq(-7,true)" subsetting="true"/>
-        <setting id="test_email" type="action" label="32129" action="RunScript(service.libreelec.backupper, test_email)" enable="eq(-8,true)" subsetting="true"/>
+        <setting id="test_email" type="action" label="32129" action="RunScript(service.libreelec.backupper, test_email)" option="close" enable="eq(-8,true)" subsetting="true"/>
     </category>
 
     <category label="32005"><!-- Credits -->
