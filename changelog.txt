@@ -5,6 +5,7 @@
 - Fixed Kodi addon-checker validation issues in metadata length and icon dimensions
 - Reloaded the saved Google Drive token immediately after authorization, removing the need to reboot before the first backup
 - Added automatic upload-speed testing and percentage-based bandwidth limiting for remote backups
+- Improved upload-speed testing with three larger samples and reorganized network settings
 
 [B]1.5.7[/B] (2026-12-10) - HOTFIX
 - Fixed runaway backup size: block/char devices, FIFOs and sockets (e.g. Docker's backingFsBlockDev, which points at the raw /storage device) are no longer streamed into the archive

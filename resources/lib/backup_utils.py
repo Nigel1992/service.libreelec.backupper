@@ -187,11 +187,14 @@ class BackupManager:
         return UploadLimiter(self.upload_speed_mbps, self.upload_bandwidth_percent)
 
     def test_upload_speed(self):
-        started = time.monotonic()
-        payload = b'0' * (2 * 1024 * 1024)
-        response = requests.post('https://speed.cloudflare.com/__up', data=payload, timeout=30)
-        response.raise_for_status()
-        speed = round(len(payload) * 8 / max(0.1, time.monotonic() - started) / 1000000, 1)
+        samples = []
+        payload = b'0' * (8 * 1024 * 1024)
+        for _ in range(3):
+            started = time.monotonic()
+            response = requests.post('https://speed.cloudflare.com/__up', data=payload, timeout=60)
+            response.raise_for_status()
+            samples.append(len(payload) * 8 / max(0.1, time.monotonic() - started) / 1000000)
+        speed = round(sum(samples) / len(samples), 1)
         self.upload_speed_mbps = speed
         self.addon.setSetting('upload_speed_mbps', str(speed))
         return speed

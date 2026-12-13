@@ -77,6 +77,7 @@ remote backup for LibreELEC.
 - Fixed Kodi addon-checker validation issues in metadata length and icon dimensions
 - Reloaded the saved Google Drive token immediately after authorization, removing the need to reboot before the first backup
 - Added automatic upload-speed testing and percentage-based bandwidth limiting for remote backups
+- Improved upload-speed testing with three larger samples and reorganized network settings
 
 ### Version 1.5.8 (December 11, 2026) — Google Drive and usability release
 - Added direct Google Drive storage with browser OAuth authentication and visual folder selection
