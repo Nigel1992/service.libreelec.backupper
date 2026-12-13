@@ -21,6 +21,12 @@ class GoogleDrive:
     def _save(self):
         with open(self.token_file, 'w') as f: json.dump(self.token, f)
 
+    def reload_token(self):
+        """Reload a token written by the authorization dialog in this process."""
+        if not self.token:
+            self.token = self._load()
+        return self.token
+
     def disconnect(self):
         self.token = None
         try:
@@ -51,15 +57,13 @@ class GoogleDrive:
             if response.status_code == 200:
                 token = response.json(); break
         if 'access_token' not in token:
-            xbmcgui.Dialog().ok('Google Drive', 'Koppelen mislukt of verlopen.'); return False
-        if 'access_token' not in token:
             xbmcgui.Dialog().ok('Google Drive', 'Token ophalen mislukt:\n\n%s' % token.get('error_description', token.get('error', 'onbekende fout'))); return False
         self.token = token; self._save(); xbmcgui.Dialog().ok('Google Drive', 'Koppelen gelukt.'); return True
 
     def _request(self, method, url, **kwargs):
         # Authorization is intentionally explicit: opening the addon must not
         # unexpectedly launch the Google device-login dialog.
-        if not self.token: raise RuntimeError('Google Drive is not gekoppeld')
+        if not self.reload_token(): raise RuntimeError('Google Drive is not gekoppeld')
         headers = kwargs.pop('headers', {}); headers['Authorization'] = 'Bearer ' + self.token['access_token']
         r = requests.request(method, url, headers=headers, **kwargs)
         if r.status_code == 401 and self.token.get('refresh_token'):
