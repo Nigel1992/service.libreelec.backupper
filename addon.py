@@ -598,7 +598,8 @@ def main():
         elif args == 'google_drive_authorize':
             drive = GoogleDrive()
             if drive.token:
-                choice = xbmcgui.Dialog().select('Manage Google Drive account', ['Connect Google Drive', 'Disconnect Google Drive', 'Cancel'])
+                connected, status = drive.token_status()
+                choice = xbmcgui.Dialog().select(status, ['Reconnect Google Drive', 'Disconnect Google Drive', 'Cancel'])
                 if choice == 0:
                     drive.disconnect()
                     drive.authorize()

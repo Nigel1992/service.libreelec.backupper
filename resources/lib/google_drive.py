@@ -21,6 +21,21 @@ class GoogleDrive:
     def _save(self):
         with open(self.token_file, 'w') as f: json.dump(self.token, f)
 
+    def token_status(self):
+        """Return a human-readable access-token status for the account menu."""
+        if not self.token or not self.token.get('access_token'):
+            return False, 'Google Drive is not connected.'
+        obtained = float(self.token.get('obtained_at', 0) or 0)
+        expires = int(self.token.get('expires_in', 0) or 0)
+        if not obtained or not expires:
+            return True, 'Google Drive is connected. Token expiry is unknown; reconnect if needed.'
+        remaining = int(obtained + expires - time.time())
+        if remaining <= 0:
+            return False, 'Google Drive access token has expired. Reconnect Google Drive.'
+        hours, seconds = divmod(remaining, 3600)
+        minutes = seconds // 60
+        return True, 'Google Drive connected. Access token expires in %dh %02dm.' % (hours, minutes)
+
     def reload_token(self):
         """Reload a token written by the authorization dialog in this process."""
         if not self.token:
@@ -58,6 +73,7 @@ class GoogleDrive:
                 token = response.json(); break
         if 'access_token' not in token:
             xbmcgui.Dialog().ok('Google Drive', 'Token ophalen mislukt:\n\n%s' % token.get('error_description', token.get('error', 'onbekende fout'))); return False
+        token['obtained_at'] = time.time()
         self.token = token; self._save(); xbmcgui.Dialog().ok('Google Drive', 'Koppelen gelukt.'); return True
 
     def _request(self, method, url, **kwargs):
