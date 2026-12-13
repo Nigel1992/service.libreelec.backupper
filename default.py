@@ -40,9 +40,12 @@ def main():
     addon = xbmcaddon.Addon()
     backup_manager = BackupManager(addon)
 
-    # Set author and version in settings
-    addon.setSetting('author', 'Nigel1992')
-    addon.setSetting('version', 'Version 1.5.9')
+    # Keep the credits menu in sync with the installed add-on metadata.
+    try:
+        addon.setSetting('author', 'Nigel1992')
+        addon.setSetting('version', addon.getAddonInfo('version'))
+    except Exception:
+        pass
 
     # Get command line arguments
     if len(sys.argv) < 2:

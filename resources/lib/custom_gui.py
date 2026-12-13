@@ -461,7 +461,7 @@ class CustomSettingsWindow(xbmcgui.WindowXMLDialog):
         """Return True for information-only fields in Credits."""
         try:
             sid = str((setting_obj or {}).get('id') or '')
-            return sid in {'attribution', 'fanart_attribution', 'author', 'version'}
+            return sid in {'fanart_attribution', 'author', 'version'}
         except Exception:
             return False
 
@@ -504,7 +504,10 @@ class CustomSettingsWindow(xbmcgui.WindowXMLDialog):
 
             for s in settings:
                 label = s.get('label', '')
-                value = '' if is_credits else self._format_display_value(s)
+                # Author and version are informational values that should still
+                # be visible; other credit labels are text-only.
+                show_credit_value = str(s.get('id') or '') in ('author', 'version')
+                value = self._format_display_value(s) if (not is_credits or show_credit_value) else ''
                 item = xbmcgui.ListItem(label=label, label2=value)
                 list_control.addItem(item)
 
@@ -703,7 +706,6 @@ class CustomSettingsWindow(xbmcgui.WindowXMLDialog):
             'smtp_to': 'Recipient email address for notifications.',
             'smtp_use_tls': 'Use TLS encryption when connecting to SMTP server.',
             'test_email': 'Send a test email to verify email settings.',
-            'attribution': 'Credits text for icon artwork. Information only.',
             'fanart_attribution': 'Credits text for fanart source. Information only.',
             'author': 'Addon author information. Information only.',
             'version': 'Current addon version information. Information only.',
@@ -791,7 +793,8 @@ class CustomSettingsWindow(xbmcgui.WindowXMLDialog):
             s = settings[pos]
             is_credits = self._is_credits_category() or self._is_credits_setting(s)
             is_read_only = is_credits or self._is_read_only_setting(s)
-            current = self._format_display_value(s) if not is_credits else 'Information'
+            show_credit_value = str(s.get('id') or '') in ('author', 'version')
+            current = self._format_display_value(s) if (not is_credits or show_credit_value) else 'Information'
             help_text = self._get_setting_help(s)
             lines = [f"[COLOR FF4FC3F7][B]{s.get('label','Setting')}[/B][/COLOR]",
                      "[COLOR FFB0BEC5]------------------------------------------------------------[/COLOR]",

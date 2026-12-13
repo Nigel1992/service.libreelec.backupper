@@ -338,10 +338,6 @@ def show_main_menu():
             'label': '[COLOR yellow]Settings[/COLOR]',
         },
         {
-            'action': 'upload_bandwidth_help',
-            'label': '[COLOR orange]Upload bandwidth help[/COLOR]',
-        },
-        {
             'action': 'exit',
             'label': '[COLOR red]Exit[/COLOR]',
         },
@@ -444,13 +440,12 @@ def show_main_menu():
                 "Restore Backup",
                 "Browse Backups",
                 "Settings",
-                "Upload bandwidth help",
                 "Exit"
             ]
             selected = xbmcgui.Dialog().select(ADDON_NAME, fallback_options)
-            if selected == -1 or selected == 5:
+            if selected == -1 or selected == 4:
                 return
-            selected_action = ['backup', 'restore', 'browse', 'settings', 'upload_bandwidth_help'][selected]
+            selected_action = ['backup', 'restore', 'browse', 'settings'][selected]
 
         if selected_action in (None, 'exit'):
             return
@@ -488,19 +483,6 @@ def show_main_menu():
                     ADDON.openSettings()
             else:
                 ADDON.openSettings()
-        elif selected_action == 'upload_bandwidth_help':
-            xbmcgui.Dialog().ok(
-                'Upload bandwidth and network lag',
-                'At 100%, a backup can fill your entire upload connection. Other traffic '
-                '(browsing, streaming, calls, gaming, DNS, and other devices) then waits '
-                'in the upload queue, causing lag. This is called bufferbloat.\n\n'
-                'Recommended starting points:\n'
-                '• 70–80%: good balance for most networks\n'
-                '• 50–60%: more room for other users and devices\n'
-                '• 30–40%: best for gaming or video calls\n\n'
-                'The limit applies to Google Drive, SMB, NFS, FTP, SFTP, and WebDAV. '
-                'Choose Settings → Network and upload bandwidth to change it.'
-            )
 
 def backup():
     """Create a backup"""
@@ -549,6 +531,13 @@ def test_email():
 def main():
     """Handle script arguments"""
     log("Addon started", xbmc.LOGINFO)
+
+    # Keep the credits menu in sync with the installed add-on metadata.
+    try:
+        ADDON.setSetting('author', 'Nigel1992')
+        ADDON.setSetting('version', ADDON.getAddonInfo('version'))
+    except Exception as exc:
+        log("Unable to update credits information: %s" % exc, xbmc.LOGWARNING)
     
     # Check if we have specific arguments
     if len(sys.argv) > 1:
@@ -644,25 +633,39 @@ def main():
                     'Using 100%% may saturate your upload connection and cause network lag. '
                     'For most networks, 70–80%% is a good starting point. Lower it to 50–60%% '
                     'if other people or devices need more bandwidth.\n\n'
-                    'For a full explanation, choose “Why can 100%% cause network lag?” in this settings category.'
+                    'Close and reopen the Settings menu in full to apply slider changes. '
+                    'For a full explanation, choose “More info and help” in this settings category.'
                     % (speed, percent, limit))
             except Exception as exc:
                 progress.close()
                 xbmcgui.Dialog().ok('Upload speed', 'Speed test failed:\n%s' % exc)
         elif args == 'upload_bandwidth_help':
-            xbmcgui.Dialog().ok(
+            popup_text(
                 'Upload bandwidth and network lag',
-                'The percentage limits how much of your measured upload speed a backup may use.\n\n'
-                'At 100%, the backup can fill the entire upstream connection. This can make '
-                'web browsing, streaming, gaming, DNS, and other devices feel slow because '
-                'their traffic has to wait in the upload queue (bufferbloat).\n\n'
-                'Recommended starting points:\n'
-                '• 70–80%: good balance for most networks\n'
-                '• 50–60%: leave more room for other users\n'
-                '• 30–40%: best for gaming or calls\n\n'
-                'Run Measure upload speed after changing the percentage. Close settings first '
-                'so the new value is saved. The selected limit applies to remote backups on '
-                'Google Drive, SMB, NFS, FTP, SFTP, and WebDAV.'
+                'The upload bandwidth setting limits how much of your internet connection a backup may use.\n\n'
+                '[B]WHAT THE PERCENTAGE MEANS[/B]\n'
+                '• It is a percentage of your measured upload speed.\n'
+                '• 100% lets a backup use the full upload speed.\n'
+                '• 70% leaves about 30% free for everything else.\n\n'
+                '[B]WHY 100% CAN CAUSE LAG[/B]\n'
+                'At 100%, a backup can fill your entire upload connection. Other traffic — browsing, '
+                'streaming, video calls, gaming, DNS lookups, and other devices — then waits in the '
+                'upload queue. This is called bufferbloat. It can feel like the whole network is slow '
+                'even though downloads still work normally.\n\n'
+                '[B]RECOMMENDED STARTING POINTS[/B]\n'
+                '• 70–80% — good balance for most home networks\n'
+                '• 50–60% — leave more room for other users and devices\n'
+                '• 30–40% — best for gaming, video calls, or busy shared networks\n\n'
+                '[B]HOW TO APPLY CHANGES[/B]\n'
+                '1. Move the slider to the percentage you want.\n'
+                '2. Close and reopen the Settings menu in full so the new value is saved and loaded.\n'
+                '3. Run “Measure upload speed” if you have not tested recently.\n'
+                'The new percentage is used the next time a remote backup uploads.\n\n'
+                '[B]GOOD TO KNOW[/B]\n'
+                '• The limit applies to Google Drive, SMB, NFS, FTP, SFTP, and WebDAV.\n'
+                '• If no speed is stored yet, the add-on measures it automatically before the first remote upload.\n'
+                '• A lower percentage makes backups take longer but keeps the connection usable.\n'
+                '• The speed test measures your actual upload speed; the percentage is applied to that result.'
             )
         elif args == 'test_email':
             test_email()

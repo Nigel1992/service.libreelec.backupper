@@ -1,6 +1,19 @@
 # LibreELEC Backupper Release Notes
 
-## Latest Release: 1.5.9 (2026-12-13) — Remote reliability, bandwidth control, and Google Drive status
+## Latest Release: 1.5.10 (2026-12-14) — Notification, credits, and settings layout fixes
+
+- Fixed the Google Drive token status notification being suppressed during Kodi startup
+- The boot notification now shows the actual Google Drive reauthorization date and waits for Kodi's GUI to finish loading
+- The Google Drive boot notification now uses the add-on icon instead of the generic warning icon
+- Google Drive access tokens now refresh automatically instead of failing with a "session expired" error after an hour
+- Fixed the OAuth endpoint path so reconnecting a Google Drive account works
+- Removed the unused Smashicon icon credit
+- Credits version now reads the installed add-on version automatically
+- Removed the upload bandwidth help button from the main menu
+- Restored a dedicated Network and upload bandwidth settings category
+- Expanded the upload bandwidth help into a large scrollable dialog and clarified that Settings must be reopened to apply slider changes
+
+## Release: 1.5.9 (2026-12-13) — Remote reliability, bandwidth control, and Google Drive status
 
 - Fixed SMB connection-state restoration, anonymous SMB URLs, and escaping of SMB credentials containing special characters
 - Restored NFS mount setup and improved FTP passive-mode compatibility
@@ -47,6 +60,7 @@
 
 ## Release Note Files
 
+- [release_notes_1.5.10.md](release_notes_1.5.10.md)
 - [release_notes_1.5.9.md](release_notes_1.5.9.md)
 - [release_notes_1.5.7.md](release_notes_1.5.7.md)
 - [release_notes_1.5.6.md](release_notes_1.5.6.md)

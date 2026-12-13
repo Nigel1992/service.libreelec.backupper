@@ -13,7 +13,7 @@
 
 Reliable, user-friendly backups for LibreELEC and Kodi.
 
-![Version](https://img.shields.io/badge/version-1.5.9-1597D4.svg)
+![Version](https://img.shields.io/badge/version-1.5.10-1597D4.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0-2E7D32.svg)
 ![Kodi](https://img.shields.io/badge/Kodi-20%2B-11B5E4.svg)
 ![LibreELEC](https://img.shields.io/badge/LibreELEC-10%2B-0A84FF.svg)
@@ -69,6 +69,18 @@ remote backup for LibreELEC.
 - 🔗 Media Sources
 
 ## 📦 Latest Updates
+
+### Version 1.5.10 (December 14, 2026) — Notification and layout fixes
+- Fixed the Google Drive token status notification being suppressed during Kodi startup
+- The boot notification now shows the actual Google Drive reauthorization date and waits for Kodi's GUI to finish loading
+- The Google Drive boot notification now uses the add-on icon instead of the generic warning icon
+- Google Drive access tokens now refresh automatically instead of failing with a "session expired" error after an hour
+- Fixed the OAuth endpoint path so reconnecting a Google Drive account works
+- Removed the unused Smashicon icon credit
+- Credits version now reads the installed add-on version automatically
+- Removed the upload bandwidth help button from the main menu
+- Restored a dedicated Network and upload bandwidth settings category
+- Expanded the upload bandwidth help into a large scrollable dialog and clarified that Settings must be reopened to apply slider changes
 
 ### Version 1.5.9 (December 13, 2026) — Remote connection reliability
 - Fixed SMB connection state restoration, anonymous SMB URLs, and credential URL escaping

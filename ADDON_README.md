@@ -217,5 +217,4 @@ This add-on is licensed under the GNU General Public License v3.0.
 ## Credits
 
 - Created by Nigel1992
-- Icon by Smashicon @ flaticon.com/4275334
 - Fanart: Low Poly Mountain by Design+Code @ wallpaperswide.com/low_poly_mountain_2-wallpapers.html

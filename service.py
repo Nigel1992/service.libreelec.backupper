@@ -3,6 +3,7 @@
 
 import os
 import sys
+import threading
 import xbmc
 import xbmcaddon
 import xbmcvfs
@@ -189,6 +190,39 @@ def should_run_backup():
 
     return check_result(False, should_remind=should_remind, reminder_minutes=reminder_minutes)
 
+def notify_google_drive_token_status():
+    """Show the Google Drive token status once Kodi's GUI is ready.
+
+    Kodi can start service add-ons before the notification window exists. If the
+    notification is sent too early it is silently dropped, so wait for the home
+    window first. This runs in its own thread to avoid delaying the scheduler.
+    """
+    monitor = xbmc.Monitor()
+    for _ in range(30):
+        if monitor.abortRequested():
+            return
+        if xbmc.getCondVisibility('Window.IsActive(home)'):
+            break
+        if monitor.waitForAbort(1):
+            return
+
+    # Give Kodi's GUI a few seconds to finish initializing even if the home
+    # window is already active. Notifications sent this early can be dropped
+    # while the skin is still loading.
+    if monitor.waitForAbort(8):
+        return
+
+    try:
+        drive = GoogleDrive()
+        if not drive.token:
+            log("Google Drive token not found; skipping boot status notification", xbmc.LOGINFO)
+            return
+        log("Checking Google Drive token status on boot", xbmc.LOGINFO)
+        drive.notify_token_status()
+        log("Google Drive boot token status check complete", xbmc.LOGINFO)
+    except Exception as exc:
+        log("Google Drive token status check failed: %s" % exc, xbmc.LOGWARNING)
+
 def main():
     """Main service function - runs in the background"""
     # Initialize backup manager
@@ -201,15 +235,17 @@ def main():
     # Log service start
     log("Service started", xbmc.LOGINFO)
 
-    # Report Google Drive reauthorization status once per Kodi boot. Keep this
-    # isolated so a missing/corrupt token can never prevent the service from
-    # starting or scheduling backups.
+    # Keep the credits menu in sync with the installed add-on metadata.
     try:
-        log("Checking Google Drive token status on boot", xbmc.LOGINFO)
-        GoogleDrive().notify_token_status()
-        log("Google Drive boot token status check complete", xbmc.LOGINFO)
+        ADDON.setSetting('author', 'Nigel1992')
+        ADDON.setSetting('version', ADDON.getAddonInfo('version'))
     except Exception as exc:
-        log("Google Drive token status check failed: %s" % exc, xbmc.LOGWARNING)
+        log("Unable to update credits information: %s" % exc, xbmc.LOGWARNING)
+
+    # Report Google Drive reauthorization status once per Kodi boot, after the
+    # GUI is ready. Keep this isolated so a missing/corrupt token can never
+    # prevent the service from starting or scheduling backups.
+    threading.Thread(target=notify_google_drive_token_status, daemon=True).start()
     
     # Main loop
     while not monitor.abortRequested():

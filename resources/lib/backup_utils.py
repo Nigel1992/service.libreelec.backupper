@@ -165,7 +165,6 @@ class BackupManager:
         self._temp_files = set()  # Track temporary files
         self.remote_connection = None
         self.google_drive = GoogleDrive(self.addon)
-        self.google_drive.notify_token_status()
         try:
             self.upload_speed_mbps = float(self.addon.getSetting('upload_speed_mbps') or 0)
             self.upload_bandwidth_percent = int(self.addon.getSettingInt('upload_bandwidth_percent')) or int(self.addon.getSetting('upload_bandwidth_percent') or 100)

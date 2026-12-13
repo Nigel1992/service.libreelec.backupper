@@ -2,6 +2,7 @@ import os, json, time, urllib.parse, requests, uuid
 import xbmc, xbmcgui, xbmcaddon, xbmcvfs
 
 AUTH_URL = 'https://libreelec-backupper-oauth.vercel.app/api?action=link&state='
+REFRESH_URL = 'https://libreelec-backupper-oauth.vercel.app/api?action=refresh'
 API = 'https://www.googleapis.com/drive/v3'
 SCOPE = 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file'
 
@@ -21,43 +22,112 @@ class GoogleDrive:
     def _save(self):
         with open(self.token_file, 'w') as f: json.dump(self.token, f)
 
-    def token_status(self):
-        """Return a human-readable access-token status for the account menu."""
-        if not self.token or not self.token.get('access_token'):
-            return False, 'Google Drive is not connected.'
+    def _token_obtained_at(self):
+        """Timestamp when the current access token was issued."""
         obtained = float(self.token.get('obtained_at', 0) or 0)
         if not obtained:
             try:
                 obtained = os.path.getmtime(self.token_file)
             except OSError:
                 obtained = time.time()
+        return obtained
+
+    def _refresh_obtained_at(self):
+        """Timestamp when the current refresh token was issued."""
+        obtained = float(self.token.get('refresh_obtained_at', 0) or 0)
+        if obtained:
+            return obtained
+        return self._token_obtained_at()
+
+    def _access_remaining(self):
         expires = int(self.token.get('expires_in', 0) or 0)
         if not expires:
             expires = 3600
-        remaining = int(obtained + expires - time.time())
+        return int(self._token_obtained_at() + expires - time.time())
+
+    def _refresh_expires_at(self):
+        """Absolute timestamp when the refresh token expires, or 0 if unknown."""
+        expires_at = float(self.token.get('refresh_expires_at', 0) or 0)
+        if expires_at:
+            return expires_at
+        refresh_expires = int(self.token.get('refresh_token_expires_in', 0) or 0)
+        if refresh_expires:
+            return self._refresh_obtained_at() + refresh_expires
+        return 0
+
+    def token_status(self):
+        """Return a human-readable status for the connected Google account."""
+        if not self.token:
+            return False, 'Google Drive is not connected.'
+
+        if self.token.get('refresh_token'):
+            # Access tokens are short-lived and renewed automatically. Only the
+            # refresh token expiry matters for the user-facing status.
+            refresh_expires_at = self._refresh_expires_at()
+            if refresh_expires_at:
+                refresh_remaining = int(refresh_expires_at - time.time())
+                if refresh_remaining <= 0:
+                    return False, 'Google Drive authorization has expired. Reconnect Google Drive.'
+                expiry_date = time.strftime('%d %b %Y', time.localtime(refresh_expires_at))
+                days = max(0, refresh_remaining // 86400)
+                hours = max(0, refresh_remaining // 3600)
+                if days >= 1:
+                    return True, 'Google Drive connected. Reauthorization needed by %s (about %d day%s).' % (expiry_date, days, '' if days == 1 else 's')
+                return True, 'Google Drive connected. Reauthorization needed by %s (about %d hour%s).' % (expiry_date, hours, '' if hours == 1 else 's')
+            return True, 'Google Drive connected.'
+
+        if not self.token.get('access_token'):
+            return False, 'Google Drive is not connected.'
+        remaining = self._access_remaining()
         if remaining <= 0:
             return False, 'Google Drive access token has expired. Reconnect Google Drive.'
         hours, seconds = divmod(remaining, 3600)
         minutes = seconds // 60
-        refresh_expires = int(self.token.get('refresh_token_expires_in', 7 * 86400) or 7 * 86400)
-        refresh_remaining = int(obtained + refresh_expires - time.time())
-        refresh_days = max(0, refresh_remaining // 86400)
-        return True, 'Google Drive connected. Reauthorization needed in about %d days. Access token refreshes automatically.' % refresh_days
+        return True, 'Google Drive connected. Access token expires in %dh %02dm.' % (hours, minutes)
+
+    def refresh_access_token(self):
+        """Exchange the stored refresh token for a new access token."""
+        refresh_token = (self.token or {}).get('refresh_token')
+        if not refresh_token:
+            return False
+        # Preserve the original refresh-token issue time before obtained_at is
+        # updated for the new access token.
+        if 'refresh_obtained_at' not in self.token:
+            self.token['refresh_obtained_at'] = self._refresh_obtained_at()
+        try:
+            response = requests.post(REFRESH_URL, json={'refresh_token': refresh_token}, timeout=30)
+            if not response.ok:
+                xbmc.log('GoogleDrive: token refresh failed (%s)' % response.status_code, xbmc.LOGWARNING)
+                return False
+            data = response.json()
+            if not data.get('access_token'):
+                xbmc.log('GoogleDrive: token refresh returned no access token', xbmc.LOGWARNING)
+                return False
+            self.token['access_token'] = data['access_token']
+            self.token['expires_in'] = int(data.get('expires_in', 3600) or 3600)
+            self.token['obtained_at'] = time.time()
+            if data.get('scope'):
+                self.token['scope'] = data['scope']
+            if data.get('refresh_token'):
+                self.token['refresh_token'] = data['refresh_token']
+                self.token['refresh_obtained_at'] = self.token['obtained_at']
+            if data.get('refresh_token_expires_in'):
+                # Google reports the remaining refresh-token lifetime in
+                # seconds from now, so store an absolute expiry instead.
+                self.token['refresh_expires_at'] = time.time() + int(data['refresh_token_expires_in'])
+                self.token.pop('refresh_token_expires_in', None)
+            self._save()
+            xbmc.log('GoogleDrive: access token refreshed', xbmc.LOGINFO)
+            return True
+        except Exception as exc:
+            xbmc.log('GoogleDrive: token refresh error: %s' % exc, xbmc.LOGWARNING)
+            return False
 
     def notify_token_status(self):
         if not self.token:
             return
-        connected, status = self.token_status()
-        obtained = float(self.token.get('obtained_at', 0) or 0)
-        if not obtained:
-            try: obtained = os.path.getmtime(self.token_file)
-            except OSError: obtained = time.time()
-        refresh_expires = int(self.token.get('refresh_token_expires_in', 7 * 86400) or 7 * 86400)
-        refresh_remaining = int(obtained + refresh_expires - time.time())
-        if connected and refresh_remaining > 86400:
-            # Still show one concise status notification on each Kodi boot.
-            pass
-        marker = os.path.join(self.profile, '.google_drive_token_boot')
+        _connected, status = self.token_status()
+        marker = os.path.join(self.profile, '.google_drive_token_boot_v2')
         try:
             boot_id = open('/proc/sys/kernel/random/boot_id').read().strip()
         except IOError:
@@ -68,16 +138,26 @@ class GoogleDrive:
         except IOError:
             pass
         try:
+            xbmc.log('GoogleDrive: boot notification: %s' % status, xbmc.LOGINFO)
+            try:
+                icon = self.addon.getAddonInfo('icon')
+            except Exception:
+                icon = ''
+            if not icon:
+                icon = os.path.join(self.addon.getAddonInfo('path'), 'icon.png')
+            icon = xbmcvfs.translatePath(icon)
+            xbmc.log('GoogleDrive: boot notification icon: %s' % icon, xbmc.LOGINFO)
+            xbmcgui.Dialog().notification('Google Drive', status, icon, 10000)
             with open(marker, 'w') as stream:
                 stream.write(boot_id)
-            xbmcgui.Dialog().notification('Google Drive', status, xbmcgui.NOTIFICATION_WARNING, 8000)
-        except Exception:
-            pass
+        except Exception as exc:
+            xbmc.log('GoogleDrive: boot notification failed: %s' % exc, xbmc.LOGWARNING)
 
     def reload_token(self):
-        """Reload a token written by the authorization dialog in this process."""
-        if not self.token:
-            self.token = self._load()
+        """Reload the token so other processes see refreshed credentials."""
+        token = self._load()
+        if token:
+            self.token = token
         return self.token
 
     def disconnect(self):
@@ -112,16 +192,29 @@ class GoogleDrive:
         if 'access_token' not in token:
             xbmcgui.Dialog().ok('Google Drive', 'Token ophalen mislukt:\n\n%s' % token.get('error_description', token.get('error', 'onbekende fout'))); return False
         token['obtained_at'] = time.time()
+        if token.get('refresh_token'):
+            token['refresh_obtained_at'] = token['obtained_at']
+        if token.get('refresh_token_expires_in'):
+            # Store the refresh-token expiry as an absolute timestamp so it
+            # stays correct after later access-token refreshes.
+            token['refresh_expires_at'] = token['obtained_at'] + int(token['refresh_token_expires_in'])
+            token.pop('refresh_token_expires_in', None)
         self.token = token; self._save(); xbmcgui.Dialog().ok('Google Drive', 'Koppelen gelukt.'); return True
 
     def _request(self, method, url, **kwargs):
         # Authorization is intentionally explicit: opening the addon must not
         # unexpectedly launch the Google device-login dialog.
-        if not self.reload_token(): raise RuntimeError('Google Drive is not gekoppeld')
+        if not self.reload_token(): raise RuntimeError('Google Drive is not connected')
+        if self._access_remaining() <= 60:
+            self.refresh_access_token()
         headers = kwargs.pop('headers', {}); headers['Authorization'] = 'Bearer ' + self.token['access_token']
         r = requests.request(method, url, headers=headers, **kwargs)
         if r.status_code == 401 and self.token.get('refresh_token'):
-            raise RuntimeError('Google Drive-sessie verlopen; koppel Google Drive opnieuw')
+            if self.refresh_access_token():
+                headers['Authorization'] = 'Bearer ' + self.token['access_token']
+                r = requests.request(method, url, headers=headers, **kwargs)
+        if r.status_code == 401:
+            raise RuntimeError('Google Drive authorization expired. Reconnect Google Drive.')
         r.raise_for_status(); return r
 
     def list_files(self, folder='root'):

@@ -1,3 +1,15 @@
+[B]1.5.10[/B] (2026-12-14) - Google Drive notification and layout fixes
+- Fixed the Google Drive token status notification being suppressed during Kodi startup.
+- The boot notification now shows the actual Google Drive reauthorization date and waits for Kodi's GUI to finish loading.
+- The Google Drive boot notification now uses the add-on icon instead of the generic warning icon.
+- Google Drive access tokens now refresh automatically instead of failing with a session-expired error after an hour.
+- Fixed the OAuth endpoint path so reconnecting a Google Drive account works.
+- Removed the unused Smashicon icon credit.
+- Made the Credits version display use the installed add-on version automatically.
+- Removed the upload bandwidth help button from the main menu.
+- Restored a dedicated Network and upload bandwidth settings category.
+- Expanded the upload bandwidth help into a large scrollable dialog and clarified that Settings must be reopened to apply slider changes.
+
 [B]1.5.9[/B] (2026-12-13) - Remote connection reliability and deployment controls
 - Fixed SMB connection state restoration, anonymous SMB URLs, and credential URL escaping
 - Restored NFS mount setup and improved FTP passive-mode compatibility

@@ -119,20 +119,28 @@ msgid "Network and upload bandwidth"
 msgstr "Network and upload bandwidth"
 
 msgctxt "#32184"
-msgid "Why can 100% cause network lag?"
-msgstr "Why can 100% cause network lag?"
+msgid "More info and help"
+msgstr "More info and help"
 
 msgctxt "#32185"
-msgid "Guidance: 100% can saturate upload and cause lag; 70–80% is a good starting point"
-msgstr "Guidance: 100% can saturate upload and cause lag; 70–80% is a good starting point"
+msgid "Guidance: 100% can saturate upload and cause lag; 70–80% is a good starting point."
+msgstr "Guidance: 100% can saturate upload and cause lag; 70–80% is a good starting point."
+
+msgctxt "#32189"
+msgid "Close and reopen the Settings menu in full to apply slider changes."
+msgstr "Close and reopen the Settings menu in full to apply slider changes."
 
 msgctxt "#32186"
-msgid "Upload bandwidth used (%) — 100% may cause network lag; close settings to apply"
-msgstr "Upload bandwidth used (%) — 100% may cause network lag; close settings to apply"
+msgid "Upload bandwidth used (%) — 100% may cause network lag; reopen Settings to apply"
+msgstr "Upload bandwidth used (%) — 100% may cause network lag; reopen Settings to apply"
 
 msgctxt "#32187"
 msgid "Measured upload speed (Mbps)"
 msgstr "Measured upload speed (Mbps)"
+
+msgctxt "#32188"
+msgid "Measure upload speed"
+msgstr "Measure upload speed"
 
 msgctxt "#32030"
 msgid "Configuration Files"
@@ -328,10 +336,6 @@ msgctxt "#32182"
 msgid "Select remote folder"
 msgstr "Select remote folder"
 
-msgctxt "#32183"
-msgid "Manage Google Drive account"
-msgstr "Manage Google Drive account"
-
 msgctxt "#32151"
 msgid "Image Credits"
 msgstr "Image Credits"
@@ -375,8 +379,8 @@ msgid "Nigel1992"
 msgstr "Nigel1992"
 
 msgctxt "#32115"
-msgid "Version 1.5.3"
-msgstr "Version 1.5.3"
+msgid "Version"
+msgstr "Version"
 
 # Email Notification Settings
 msgctxt "#32120"
