@@ -3,6 +3,7 @@
 
 import os
 import sys
+import time
 import xbmc
 import xbmcaddon
 import xbmcvfs
@@ -207,7 +208,7 @@ def main():
     try:
         # Kodi can start services before the GUI notification window is ready.
         # Give the GUI a moment so the boot notification is visible.
-        xbmc.sleep(10000)
+        time.sleep(10)
         log("Checking Google Drive token status on boot", xbmc.LOGINFO)
         GoogleDrive().notify_token_status()
         log("Google Drive boot token status check complete", xbmc.LOGINFO)
