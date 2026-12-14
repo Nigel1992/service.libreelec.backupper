@@ -478,11 +478,14 @@ def show_main_menu():
                     settings_window = CustomSettingsWindow('custom_settings.xml', ADDON_PATH, 'default', '1080i')
                     settings_window.doModal()
                     del settings_window
+                    return
                 except Exception as e:
                     xbmc.log(f"MainMenu: Custom settings window failed, falling back to native settings: {str(e)}", xbmc.LOGWARNING)
-                    ADDON.openSettings()
-            else:
-                ADDON.openSettings()
+            ADDON.openSettings()
+            # Do not redraw the main menu here. Settings actions such as
+            # Test Connection launch a separate script; rebuilding the menu
+            # dialog at the same time can put its result behind this window.
+            return
 
 def backup():
     """Create a backup"""
@@ -558,42 +561,28 @@ def main():
             browser = RemoteBrowser()
             browser.browse_remote()
         elif args == 'test_connection':
-            # Get the current settings directly from the UI
-            # This ensures we have the latest values even if they haven't been saved yet
+            # The settings action uses option="close", so Kodi has already
+            # saved and closed the settings window before this script starts.
+            # Wait for that close animation/focus change to settle before
+            # opening modal dialogs, otherwise the result dialog can be drawn
+            # behind the addon window. Protocol testers create and close their
+            # own progress dialogs, so do not leave one open here.
             try:
-                # Create a dialog to show we're working
-                progress = xbmcgui.DialogProgress()
-                progress.create("Testing Connection", "Preparing to test connection...")
-                progress.update(25, "Saving current settings...")
-                
-                # Force settings to save
-                xbmc.executebuiltin('UpdateLocalAddons')
-                xbmc.sleep(1000)  # Give Kodi time to update
-                
-                progress.update(50, "Initializing connection test...")
-                
-                # Get the current settings
+                xbmc.sleep(300)
+
                 addon = xbmcaddon.Addon()
                 remote_type = max(0, get_storage_type(addon) - 1)
                 remote_path = addon.getSetting('remote_path')
                 username = addon.getSetting('remote_username')
                 password = addon.getSetting('remote_password')
                 port = addon.getSetting('remote_port')
-                
-                progress.update(75, "Testing connection...")
-                
-                # Test the remote connection with current settings
+
+                # The protocol-specific tester owns the progress and result
+                # dialogs. Do not show a second generic success message here.
                 browser = RemoteBrowser()
-                result = browser.test_connection_with_params(remote_type, remote_path, username, password, port)
-                
-                progress.close()
-                
-                # The protocol-specific tester owns the result dialog. Do not
-                # show a second generic success message here.
-                
+                browser.test_connection_with_params(remote_type, remote_path, username, password, port)
+
             except Exception as e:
-                if 'progress' in locals() and progress:
-                    progress.close()
                 log(f"Error during test_connection: {str(e)}", xbmc.LOGERROR)
                 popup_message(ADDON_NAME, f"Error testing connection: {str(e)}")
         elif args == 'google_drive_authorize':

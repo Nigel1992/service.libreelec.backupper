@@ -1902,6 +1902,36 @@ class BackupManager:
         else:
             return f"{size_bytes/1024/1024/1024:.2f} GB"
 
+    @staticmethod
+    def _is_backup_filename(filename):
+        """Return True for backup archives created by this add-on (old and new names)."""
+        name = str(filename or '').lower()
+        return name.endswith('.zip') and (
+            name.startswith('backup_') or name.startswith('libreelec_backup_')
+        )
+
+    @staticmethod
+    def _backup_name_timestamp(filename):
+        """Recover a timestamp from a backup filename, or 0 when unavailable."""
+        base = str(filename or '')
+        if base.lower().endswith('.zip'):
+            base = base[:-4]
+        match = re.search(r'(\d{8})_?(\d{6})$', base)
+        if not match:
+            return 0
+        try:
+            return datetime.strptime(match.group(1) + match.group(2), '%Y%m%d%H%M%S').timestamp()
+        except Exception:
+            return 0
+
+    @staticmethod
+    def _drive_timestamp(value):
+        """Convert a Drive RFC3339 modifiedTime value to an epoch timestamp."""
+        try:
+            return datetime.fromisoformat(str(value).replace('Z', '+00:00')).timestamp()
+        except Exception:
+            return 0
+
     def format_backup_date(self, backup_reference):
         """Return a human-readable backup date from filename or file metadata."""
         try:
@@ -2538,8 +2568,11 @@ class BackupManager:
                 # Close progress dialog before showing final notification
                 self.close_progress()
                 
-                # Cleanup old backups
-                self.cleanup_old_backups(int(self.addon.getSetting('max_backups')))
+                # Cleanup old backups, keeping the one just created/uploaded
+                self.cleanup_old_backups(
+                    int(self.addon.getSetting('max_backups')),
+                    protected_name=f'{backup_name}.zip'
+                )
                 
                 # Disconnect from remote location if needed
                 if self.location_type != 0:  # Remote
@@ -2642,11 +2675,20 @@ class BackupManager:
                 # List files based on remote type
                 files = self.list_remote_files()
 
+                # Drive returns full metadata; keep it so backups can be sorted
+                # chronologically instead of alphabetically.
+                drive_times = {}
+                if self.remote_type == 5 and self.remote_connection:
+                    for entry in self.google_drive.files_in(self.remote_path):
+                        name = entry.get('name')
+                        if name:
+                            drive_times[name] = (
+                                self._drive_timestamp(entry.get('modifiedTime'))
+                                or self._backup_name_timestamp(name)
+                            )
+
                 # Filter for backup files (new and legacy naming patterns)
-                backup_files = [
-                    f for f in files
-                    if f.endswith('.zip') and (f.startswith('backup_') or f.startswith('libreelec_backup_'))
-                ]
+                backup_files = [f for f in files if self._is_backup_filename(f)]
 
                 # Sort by modification time (newest first) if possible
                 try:
@@ -2670,9 +2712,7 @@ class BackupManager:
                                 # WebDAV timestamps are complex, use 0
                                 backup_files_with_time.append((f, 0))
                             elif self.remote_type == 5:  # Google Drive
-                                # Drive timestamps are already available from the API,
-                                # but listing must never drop files when sorting.
-                                backup_files_with_time.append((f, 0))
+                                backup_files_with_time.append((f, drive_times.get(f, 0)))
                             else:
                                 backup_files_with_time.append((f, 0))
                         except:
@@ -2718,8 +2758,14 @@ class BackupManager:
             return False
         return True
 
-    def cleanup_old_backups(self, max_backups):
-        """Clean up old backups based on rotation strategy"""
+    def cleanup_old_backups(self, max_backups, protected_name=None):
+        """Clean up old backups based on rotation strategy.
+
+        Entries are tuples of (identifier, timestamp, drive_file_id). The
+        identifier is a local path for local storage, a filename for most
+        remote backends, and a full URL for WebDAV.
+        """
+        connected_here = False
         try:
             # Check if backup rotation is enabled
             if not self.addon.getSettingBool('enable_rotation'):
@@ -2730,11 +2776,15 @@ class BackupManager:
                 )
                 return
 
-            # Get all backup files
-            backup_files = []
-            
-            # For remote locations, ensure we have a connection
-            if self.location_type != 0:  # Remote
+            try:
+                max_backups = max(1, int(max_backups))
+            except (TypeError, ValueError):
+                max_backups = 10
+
+            # Only connect when needed. Backup creation keeps a connection open
+            # through cleanup; replacing it here would leak FTP/SFTP sessions
+            # and could remount NFS unnecessarily.
+            if self.location_type != 0 and not self.remote_connection:
                 if not self.connect_remote():
                     xbmc.log("Failed to connect to remote location for cleanup", xbmc.LOGERROR)
                     self.notify(
@@ -2742,85 +2792,127 @@ class BackupManager:
                         "Failed to connect to remote location"
                     )
                     return
-                
-            # List backup files
+                connected_here = True
+
+            backup_files = []
+
+            # List backup files. Only add-on backups are considered, matching
+            # get_all_backups(), so unrelated archives are never deleted.
             if self.location_type == 0:  # Local
-                for file in os.listdir(self.backup_dir):
-                    if file.endswith('.zip'):
-                        file_path = os.path.join(self.backup_dir, file)
-                        backup_files.append((file_path, os.path.getmtime(file_path)))
-            else:  # Remote
-                if self.remote_type == 0:  # SMB
-                    for file in os.listdir(self.backup_dir):
-                        if file.endswith('.zip'):
-                            file_path = os.path.join(self.backup_dir, file)
-                            backup_files.append((file_path, os.path.getmtime(file_path)))
-                elif self.remote_type == 1:  # NFS
-                    for file in os.listdir(self.backup_dir):
-                        if file.endswith('.zip'):
-                            file_path = os.path.join(self.backup_dir, file)
-                            backup_files.append((file_path, os.path.getmtime(file_path)))
-                elif self.remote_type == 2:  # FTP
-                    for file in self.remote_connection.nlst():
-                        if file.endswith('.zip'):
-                            backup_files.append((file, self.remote_connection.voidcmd(f'MDTM {file}')[4:]))
-                elif self.remote_type == 3:  # SFTP
-                    for file in self.remote_connection.listdir():
-                        if file.endswith('.zip'):
-                            backup_files.append((file, self.remote_connection.stat(file).st_mtime))
-                elif self.remote_type == 4:  # WebDAV
-                    if self.remote_connection and 'session' in self.remote_connection:
-                        response = self.remote_connection['session'].request(
-                            'PROPFIND', 
-                            self.remote_connection['base_url'], 
-                            headers={'Depth': '1'}
-                        )
-                        
-                        if response.status_code == 207:  # Multi-status
-                            # Parse XML response to get file names
-                            from xml.etree import ElementTree
-                            root = ElementTree.fromstring(response.content)
-                            ns = {'d': 'DAV:'}
-                            
-                            for response_elem in root.findall('.//d:response', ns):
-                                href = response_elem.find('.//d:href', ns).text
-                                filename = href.split('/')[-1] if href.split('/')[-1] else href.split('/')[-2]
-                                filename = urllib.parse.unquote(filename)
-                                
-                                if filename.endswith('.zip'):
-                                    # Get last modified time
-                                    last_modified = response_elem.find('.//d:getlastmodified', ns)
-                                    if last_modified is not None:
-                                        try:
-                                            from email.utils import parsedate_to_datetime
-                                            last_modified_time = parsedate_to_datetime(last_modified.text).timestamp()
-                                        except:
-                                            last_modified_time = 0
-                                    else:
-                                        last_modified_time = 0
-                                        
-                                    # Store the full URL path for deletion
-                                    file_url = self.remote_connection['base_url'].rstrip('/') + '/' + filename
-                                    backup_files.append((file_url, last_modified_time))
-                                    xbmc.log(f"Found backup file: {filename} with timestamp {last_modified_time}", xbmc.LOGINFO)
-                    else:
-                        xbmc.log("WebDAV connection not initialized", xbmc.LOGERROR)
-                        self.notify(
-                            "Backup Cleanup Error",
-                            "WebDAV connection not initialized"
-                        )
-                        return
+                for filename in os.listdir(self.backup_dir):
+                    if not self._is_backup_filename(filename):
+                        continue
+                    file_path = os.path.join(self.backup_dir, filename)
+                    backup_files.append((file_path, os.path.getmtime(file_path), None))
+
+            elif self.remote_type == 5:  # Google Drive
+                for entry in self.google_drive.files_in(self.remote_path):
+                    if entry.get('mimeType') == 'application/vnd.google-apps.folder':
+                        continue
+                    name = entry.get('name') or ''
+                    if not self._is_backup_filename(name):
+                        continue
+                    timestamp = (
+                        self._drive_timestamp(entry.get('modifiedTime'))
+                        or self._backup_name_timestamp(name)
+                    )
+                    backup_files.append((name, timestamp, entry.get('id')))
+
+            elif self.remote_type == 0:  # SMB
+                _, files = xbmcvfs.listdir(self.remote_connection)
+                for filename in files:
+                    if not self._is_backup_filename(filename):
+                        continue
+                    try:
+                        timestamp = xbmcvfs.Stat(
+                            os.path.join(self.remote_connection, filename)
+                        ).st_mtime()
+                    except Exception:
+                        timestamp = self._backup_name_timestamp(filename)
+                    backup_files.append((filename, timestamp, None))
+
+            elif self.remote_type == 1:  # NFS
+                for filename in os.listdir(self.remote_connection):
+                    if not self._is_backup_filename(filename):
+                        continue
+                    file_path = os.path.join(self.remote_connection, filename)
+                    try:
+                        timestamp = os.path.getmtime(file_path)
+                    except Exception:
+                        timestamp = self._backup_name_timestamp(filename)
+                    backup_files.append((filename, timestamp, None))
+
+            elif self.remote_type == 2:  # FTP
+                for filename in self.remote_connection.nlst():
+                    if not self._is_backup_filename(filename):
+                        continue
+                    try:
+                        raw = self.remote_connection.voidcmd(f'MDTM {filename}')[4:].strip()
+                        timestamp = datetime.strptime(raw[:14], '%Y%m%d%H%M%S').timestamp()
+                    except Exception:
+                        timestamp = self._backup_name_timestamp(filename)
+                    backup_files.append((filename, timestamp, None))
+
+            elif self.remote_type == 3:  # SFTP
+                for filename in self.remote_connection.listdir():
+                    if not self._is_backup_filename(filename):
+                        continue
+                    try:
+                        timestamp = self.remote_connection.stat(filename).st_mtime
+                    except Exception:
+                        timestamp = self._backup_name_timestamp(filename)
+                    backup_files.append((filename, timestamp, None))
+
+            elif self.remote_type == 4:  # WebDAV
+                session = self.remote_connection.get('session') if isinstance(self.remote_connection, dict) else None
+                base_url = self.remote_connection.get('base_url') if isinstance(self.remote_connection, dict) else None
+                if not session or not base_url:
+                    xbmc.log("WebDAV connection not initialized", xbmc.LOGERROR)
+                    self.notify(
+                        "Backup Cleanup Error",
+                        "WebDAV connection not initialized"
+                    )
+                    return
+
+                response = session.request('PROPFIND', base_url, headers={'Depth': '1'})
+                if response.status_code not in (200, 207):
+                    xbmc.log(f"WebDAV PROPFIND failed with status {response.status_code}", xbmc.LOGERROR)
+                    return
+
+                from email.utils import parsedate_to_datetime
+                root = ET.fromstring(response.content)
+                for response_elem in root.findall('.//{DAV:}response'):
+                    href = response_elem.find('.//{DAV:}href')
+                    if href is None or not href.text:
+                        continue
+                    filename = os.path.basename(urllib.parse.unquote(href.text).rstrip('/'))
+                    if not self._is_backup_filename(filename):
+                        continue
+
+                    last_modified = response_elem.find('.//{DAV:}getlastmodified')
+                    try:
+                        timestamp = parsedate_to_datetime(last_modified.text).timestamp()
+                    except Exception:
+                        timestamp = self._backup_name_timestamp(filename)
+
+                    file_url = base_url.rstrip('/') + '/' + filename
+                    backup_files.append((file_url, timestamp, None))
 
             # Log the found backup files
             xbmc.log(f"Found {len(backup_files)} backup files before sorting", xbmc.LOGINFO)
-            for bf in backup_files:
-                xbmc.log(f"Backup file: {bf[0]} with timestamp {bf[1]}", xbmc.LOGINFO)
+            for entry in backup_files:
+                xbmc.log(f"Backup file: {entry[0]} with timestamp {entry[1]}", xbmc.LOGINFO)
 
-            # Sort backups by modification time
-            backup_files.sort(key=lambda x: x[1], reverse=True)
+            # Sort backups by modification time, newest first. The name is a
+            # stable tie-breaker for backends without exact timestamps.
+            backup_files.sort(key=lambda entry: (entry[1], str(entry[0])), reverse=True)
 
             # Get rotation strategy
-            rotation_strategy = int(self.addon.getSetting('backup_rotation') or "0")
+            try:
+                rotation_strategy = int(self.addon.getSetting('backup_rotation') or "0")
+            except (TypeError, ValueError):
+                rotation_strategy = 0
+            rotation_strategy = max(0, min(2, rotation_strategy))
             strategy_names = ["Keep Newest", "Keep Oldest", "Keep Both Ends"]
 
             # Notify about current rotation strategy
@@ -2839,36 +2931,41 @@ class BackupManager:
                     backups_to_delete = backup_files[:-max_backups]
                 else:  # Keep Both Ends
                     half = max_backups // 2
-                    backups_to_keep = backup_files[:half] + backup_files[-half:]
-                    backups_to_delete = backup_files[half:-half]
+                    newest_count = half + (max_backups % 2)
+                    backups_to_keep = backup_files[:newest_count]
+                    if half:
+                        backups_to_keep += backup_files[-half:]
+                    backups_to_delete = backup_files[newest_count:len(backup_files) - half if half else len(backup_files)]
+
+                # Never delete the backup that was just created when it would
+                # otherwise be dropped because of missing/equal timestamps.
+                if protected_name and rotation_strategy != 1:
+                    backups_to_delete = [
+                        entry for entry in backups_to_delete
+                        if os.path.basename(str(entry[0])) != protected_name
+                    ]
 
                 # Delete old backups
                 deleted_count = 0
-                for file_path, _ in backups_to_delete:
+                for identifier, _, file_id in backups_to_delete:
                     try:
                         if self.location_type == 0:  # Local
-                            os.remove(file_path)
-                        else:  # Remote
-                            if self.remote_type == 0:  # SMB
-                                os.remove(file_path)
-                            elif self.remote_type == 1:  # NFS
-                                os.remove(file_path)
-                            elif self.remote_type == 2:  # FTP
-                                self.remote_connection.delete(file_path)
-                            elif self.remote_type == 3:  # SFTP
-                                self.remote_connection.remove(file_path)
-                            elif self.remote_type == 4:  # WebDAV
-                                if self.remote_connection and 'session' in self.remote_connection:
-                                    response = self.remote_connection['session'].delete(file_path)
-                                    if response.status_code not in [200, 204, 404]:
-                                        xbmc.log(f"Error deleting WebDAV file {file_path}: {response.status_code}", xbmc.LOGERROR)
-                                        continue
-                                else:
-                                    continue
-                        xbmc.log(f"Deleted old backup: {file_path}", xbmc.LOGINFO)
+                            os.remove(identifier)
+                        elif self.remote_type == 5:  # Google Drive
+                            if not self.google_drive.delete_by_id(file_id or identifier):
+                                raise RuntimeError('Google Drive file not found')
+                        elif self.remote_type == 4:  # WebDAV
+                            session = self.remote_connection['session']
+                            response = session.delete(identifier)
+                            if response.status_code not in (200, 204, 404):
+                                raise RuntimeError(f"HTTP {response.status_code}")
+                        else:  # SMB, NFS, FTP, SFTP
+                            if not self.delete_remote_file(identifier):
+                                raise RuntimeError('Remote file not found')
+                        xbmc.log(f"Deleted old backup: {identifier}", xbmc.LOGINFO)
                         deleted_count += 1
                     except Exception as e:
-                        xbmc.log(f"Error deleting old backup {file_path}: {str(e)}", xbmc.LOGERROR)
+                        xbmc.log(f"Error deleting old backup {identifier}: {str(e)}", xbmc.LOGERROR)
 
                 # Notify about cleanup results
                 if deleted_count > 0:
@@ -2888,16 +2985,19 @@ class BackupManager:
                     f"Current backup count ({len(backup_files)}) is within limit ({max_backups})"
                 )
 
-            # Always disconnect from remote location if we connected
-            if self.location_type != 0:  # Remote
-                self.disconnect_remote()
-
         except Exception as e:
             xbmc.log(f"Error during backup cleanup: {str(e)}", xbmc.LOGERROR)
             self.notify(
                 "Backup Cleanup Error",
                 f"Error during cleanup: {str(e)}"
             )
+        finally:
+            # Only close a connection that this cleanup opened.
+            if connected_here:
+                try:
+                    self.disconnect_remote()
+                except Exception:
+                    pass
     
     def is_libreelec(self):
         """Check if running on LibreELEC system"""

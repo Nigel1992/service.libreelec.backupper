@@ -266,8 +266,14 @@ class GoogleDrive:
             for chunk in r.iter_content(1024 * 1024): out.write(chunk)
         return True
 
+    def delete_by_id(self, file_id):
+        """Delete a Drive file by ID, avoiding ambiguous duplicate names."""
+        if not file_id:
+            return False
+        self._request('DELETE', API + '/files/' + urllib.parse.quote(str(file_id), safe=''))
+        return True
+
     def delete(self, path, name):
         files = [f for f in self.files_in(path) if f.get('name') == name]
         if not files: return False
-        self._request('DELETE', API + '/files/' + files[0]['id'])
-        return True
+        return self.delete_by_id(files[0]['id'])

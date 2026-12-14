@@ -13,7 +13,7 @@
 
 Reliable, user-friendly backups for LibreELEC and Kodi.
 
-![Version](https://img.shields.io/badge/version-1.5.10-1597D4.svg)
+![Version](https://img.shields.io/badge/version-1.5.11-1597D4.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0-2E7D32.svg)
 ![Kodi](https://img.shields.io/badge/Kodi-20%2B-11B5E4.svg)
 ![LibreELEC](https://img.shields.io/badge/LibreELEC-10%2B-0A84FF.svg)
@@ -69,6 +69,13 @@ remote backup for LibreELEC.
 - 🔗 Media Sources
 
 ## 📦 Latest Updates
+
+### Version 1.5.11 (December 14, 2026) — Test Connection dialog and backup rotation fixes
+- Fixed the Test Connection result dialog appearing behind the add-on main menu
+- Fixed backup rotation not recognizing Google Drive backups; it now lists Drive files, orders them by `modifiedTime`, and deletes by file ID
+- Corrected SMB/NFS rotation to inspect the actual remote location instead of the local staging folder
+- Made rotation consistent across local, SMB, NFS, FTP, SFTP, WebDAV, and Google Drive, and protected the newly created backup
+- Fixed Keep Both Ends rotation with odd limits, including a limit of one
 
 ### Version 1.5.10 (December 14, 2026) — Notification and layout fixes
 - Fixed the Google Drive token status notification being suppressed during Kodi startup

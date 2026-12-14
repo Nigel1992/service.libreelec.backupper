@@ -1,6 +1,14 @@
 # LibreELEC Backupper Release Notes
 
-## Latest Release: 1.5.10 (2026-12-14) — Notification, credits, and settings layout fixes
+## Latest Release: 1.5.11 (2026-12-14) — Test Connection dialog and backup rotation fixes
+
+- Fixed the Test Connection result dialog appearing behind the add-on main menu
+- Fixed backup rotation not recognizing Google Drive backups; it now lists Drive files, orders them by `modifiedTime`, and deletes by file ID
+- Corrected SMB/NFS rotation to inspect the actual remote location instead of the local staging folder
+- Made rotation consistent across local, SMB, NFS, FTP, SFTP, WebDAV, and Google Drive, and protected the newly created backup
+- Fixed Keep Both Ends rotation with odd limits, including a limit of one
+
+## Release: 1.5.10 (2026-12-14) — Notification, credits, and settings layout fixes
 
 - Fixed the Google Drive token status notification being suppressed during Kodi startup
 - The boot notification now shows the actual Google Drive reauthorization date and waits for Kodi's GUI to finish loading
@@ -60,6 +68,7 @@
 
 ## Release Note Files
 
+- [release_notes_1.5.11.md](release_notes_1.5.11.md)
 - [release_notes_1.5.10.md](release_notes_1.5.10.md)
 - [release_notes_1.5.9.md](release_notes_1.5.9.md)
 - [release_notes_1.5.7.md](release_notes_1.5.7.md)
