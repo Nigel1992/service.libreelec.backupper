@@ -2,11 +2,5 @@
   "ignoreCommand": "sh ignore-build.sh",
   "functions": {
     "api/index.js": { "maxDuration": 10 }
-  },
-  "rewrites": [
-    { "source": "/", "destination": "/api/index.js" },
-    { "source": "/privacy", "destination": "/api/index.js" },
-    { "source": "/terms", "destination": "/api/index.js" },
-    { "source": "/google(.*)\\.html", "destination": "/api/index.js" }
-  ]
+  }
 }
