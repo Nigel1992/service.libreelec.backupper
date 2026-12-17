@@ -1,6 +1,4 @@
 {
   "ignoreCommand": "sh ignore-build.sh",
-  "functions": {
-    "api/index.js": { "maxDuration": 10 }
-  }
+  "cleanUrls": true
 }
