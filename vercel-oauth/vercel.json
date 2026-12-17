@@ -1,8 +1,12 @@
 {
   "ignoreCommand": "if [ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]; then exit 0; fi; AUTHOR_EMAIL=$(git show -s --format=%ae \"$VERCEL_GIT_COMMIT_SHA\" 2>/dev/null); if [ \"$VERCEL_GIT_COMMIT_AUTHOR_LOGIN\" != \"Nigel1992\" ] && [ \"$AUTHOR_EMAIL\" != \"thedjskywalker@gmail.com\" ]; then exit 0; fi; BASE=\"$VERCEL_GIT_PREVIOUS_SHA\"; if [ -z \"$BASE\" ]; then BASE=\"$VERCEL_GIT_COMMIT_SHA^\"; fi; git diff --quiet \"$BASE\" \"$VERCEL_GIT_COMMIT_SHA\" -- ':/vercel-oauth/'",
   "functions": {
-    "api/index.js": {
-      "maxDuration": 10
-    }
-  }
+    "api/index.js": { "maxDuration": 10 }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/index.js" },
+    { "source": "/privacy", "destination": "/api/index.js" },
+    { "source": "/terms", "destination": "/api/index.js" },
+    { "source": "/google(.*)\\.html", "destination": "/api/index.js" }
+  ]
 }
