@@ -9,6 +9,8 @@
 
 <img src="resources/icon.png" alt="LibreELEC Backupper" width="192" height="192">
 
+<meta name="google-site-verification" content="LoyYGkVMdaTsbqfT73voEkJYd77UesedTnxGDmZfNAs" />
+
 # LibreELEC Backupper
 
 Reliable, user-friendly backups for LibreELEC and Kodi.
