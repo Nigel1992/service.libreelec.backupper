@@ -1,3 +1,5 @@
+<meta name="google-site-verification" content="LoyYGkVMdaTsbqfT73voEkJYd77UesedTnxGDmZfNAs" />
+
 <div align="center">
 
 [![Discord](https://img.shields.io/discord/1468295714961494029?color=7289da&label=Join%20Our%20Discord&logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/9F2NZuydXT)
@@ -9,7 +11,7 @@
 
 <img src="resources/icon.png" alt="LibreELEC Backupper" width="192" height="192">
 
-<meta name="google-site-verification" content="LoyYGkVMdaTsbqfT73voEkJYd77UesedTnxGDmZfNAs" />
+</div>
 
 # LibreELEC Backupper
 
@@ -24,8 +26,6 @@ Reliable, user-friendly backups for LibreELEC and Kodi.
 [Report an issue](https://github.com/Nigel1992/service.libreelec.backupper/issues) ·
 [Kodi forum](https://forum.libreelec.tv/thread/29619-addon-libreelec-backup-automated-system-backup-solution/) ·
 [Discord community](https://discord.gg/9F2NZuydXT)
-
-</div>
 
 LibreELEC Backupper creates compressed, restorable backup archives of your
 Kodi and LibreELEC setup. It supports local storage and remote destinations,
@@ -166,11 +166,6 @@ remote backup for LibreELEC.
 ### Version 1.4.1 (March 29, 2025)
 - Enhanced main menu UI with last backup and next scheduled backup information
 - Improved menu layout with visual separation between actions and information
-
-### Version 1.4.0 (March 25, 2025)
-- Added backup rotation feature with configurable retention policies
-- Added dedicated wiki documentation for backup rotation
-- Improved settings organization with subcategories
 
 ## 💻 Installation
 
