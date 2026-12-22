@@ -1,4 +1,13 @@
-[B]1.5.11[/B] (2026-12-14) - Test Connection dialog and backup rotation fixes
+[B]1.5.11[/B] (2026-12-22) HOTFIX - Scheduler, remote validation, and duplicate-run fixes
+- Fixed recurring scheduled backups and catch-up for the latest missed occurrence.
+- Made reminders follow the configured schedule and include the missed occurrence date.
+- Checks remote destinations can upload and remove a temporary file before building a backup.
+- Verifies remote backup uploads against the exact completed file size and retries incomplete transfers up to three times.
+- Rejects incomplete Google Drive resumable uploads instead of treating a final HTTP 308 response as success.
+- Reports actionable scheduled failure reasons, including expired Google Drive authorization.
+- Prevents manual and scheduled backups from running concurrently and records manual backup state.
+- Retries failed scheduled backups after 15 minutes; each retry builds a fresh backup and restarts the upload.
+- Manual failures retry only when a scheduled backup is due; failed scheduled retries rebuild the backup archive.
 - Fixed the Test Connection result dialog appearing behind the add-on main menu.
 - Fixed backup rotation not recognizing Google Drive backups; it now lists Drive files, orders them by modifiedTime, and deletes by file ID.
 - Corrected SMB/NFS rotation to inspect the actual remote location instead of the local staging folder.

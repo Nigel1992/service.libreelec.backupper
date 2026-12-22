@@ -14,47 +14,16 @@
         <license>GPL-2.0-or-later</license>
         <forum>https://forum.libreelec.tv/</forum>
         <source>https://github.com/Nigel1992/service.libreelec.backupper</source>
-        <news>v1.5.11 (2026-12-14) - Test Connection dialog and backup rotation fixes
-- Fixed the Test Connection result dialog appearing behind the add-on main menu.
-- Fixed backup rotation not recognizing Google Drive backups; it now lists Drive files, orders them by modifiedTime, and deletes by file ID.
-- Corrected SMB/NFS rotation to inspect the actual remote location instead of the local staging folder.
-- Made rotation consistent across local, SMB, NFS, FTP, SFTP, WebDAV, and Google Drive, and protected the newly created backup.
-- Fixed Keep Both Ends rotation with odd limits, including a limit of one.
+        <news>v1.5.11 (2026-12-22) HOTFIX
+- Fixed recurring schedules, missed-backup catch-up, and calendar-aware reminders.
+- Added actionable remote destination checks and failure notifications.
+- Prevents duplicate manual/scheduled runs and records attempt/success state.
+- Retries failed scheduled backups after 15 minutes; each retry creates a fresh backup.
+- Verifies remote uploads by exact size, retries incomplete transfers three times, and rejects incomplete Google Drive 308 responses.
+- Corrected remote backup rotation, including Google Drive, and protects the newest backup.
+- Fixed the Test Connection dialog.
 
-v1.5.10 (2026-12-14) - Google Drive notification and layout fixes
-- Fixed the Google Drive token status notification being suppressed during Kodi startup.
-- The boot notification now shows the actual Google Drive reauthorization date and waits for Kodi's GUI to finish loading.
-- The Google Drive boot notification now uses the add-on icon instead of the generic warning icon.
-- Google Drive access tokens now refresh automatically instead of failing with a session-expired error after an hour.
-- Fixed the OAuth endpoint path so reconnecting a Google Drive account works.
-- Removed the unused Smashicon icon credit.
-- Made the Credits version display use the installed add-on version automatically.
-- Removed the upload bandwidth help button from the main menu.
-- Restored a dedicated Network and upload bandwidth settings category.
-- Expanded the upload bandwidth help into a large scrollable dialog and clarified that Settings must be reopened to apply slider changes.
-
-v1.5.9 (2026-12-13) - Remote connection reliability and deployment controls
-- Fixed SMB connection state restoration, anonymous SMB URLs, and credential URL escaping.
-- Restored NFS mount setup and improved FTP passive-mode compatibility.
-- Limited Vercel OAuth deployments to relevant changes committed to main.
-- Fixed Kodi addon-checker validation issues in metadata length and icon dimensions.
-- Reloaded the saved Google Drive token immediately after authorization, removing the need to reboot before the first backup.
-- Added automatic upload-speed testing and percentage-based bandwidth limiting for remote backups.
-- Improved upload-speed testing with three larger samples and reorganized network settings.
-- Added Google Drive token status checking with remaining access-token time and expiry warnings.
-- Added automatic Google Drive expiry notifications and seven-day test-mode refresh-token tracking for older token files.
-- Shows the reauthorization deadline on each Kodi boot and warns when less than 24 hours remain.
-
-v1.5.8 (2026-12-11) - Google Drive and usability release
-- Added Google Drive remote storage with browser OAuth login, secure Vercel callback, folder browsing, upload progress, reconnect/disconnect controls, and remote backup restore/browse support.
-- Fixed remote backup listing for Google Drive and added safer remote connection validation.
-- Improved remote validation, settings GUIs, scheduling, and localized labels.
-
-v1.5.7 (2026-12-10) HOTFIX
-- Skipped special files that could cause runaway archive sizes.
-- Ensured failed backups are retried.
-
-- Automatic mounting/unmounting of addons directory during restore.</news>
+v1.5.10: Improved Google Drive token refresh and reauthorization notifications.</news>
         <assets>
             <icon>resources/icon.png</icon>
             <fanart>resources/fanart.jpg</fanart>

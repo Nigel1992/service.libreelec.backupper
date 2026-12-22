@@ -8,7 +8,7 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 from datetime import datetime, timedelta, time
-from resources.lib.backup_utils import BackupManager
+from resources.lib.backup_utils import BackupAlreadyRunningError, BackupManager
 from resources.lib.google_drive import GoogleDrive
 
 ADDON = xbmcaddon.Addon()
@@ -19,10 +19,8 @@ ADDON_DATA_PATH = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
 LAST_BACKUP_FILE = os.path.join(ADDON_DATA_PATH, 'last_backup.txt')
 LAST_ATTEMPT_FILE = os.path.join(ADDON_DATA_PATH, 'last_attempt.txt')
 
-# Minimum delay before retrying a missed backup after a failed/aborted attempt.
-# Retry on the next scheduler check (~1 minute), while still avoiding an
-# immediate same-second retry loop.
-MISSED_RETRY_COOLDOWN_MINUTES = 1
+# Delay retries after failed attempts to prevent repeated runs and notifications.
+MISSED_RETRY_COOLDOWN_MINUTES = 15
 
 # Log function
 def log(message, level=xbmc.LOGINFO):
@@ -50,21 +48,7 @@ def get_last_attempt_time():
             return None
     return None
 
-def save_last_backup_time(backup_time):
-    """Save the last successful backup time to file"""
-    if not os.path.exists(ADDON_DATA_PATH):
-        os.makedirs(ADDON_DATA_PATH)
-    with open(LAST_BACKUP_FILE, 'w') as f:
-        f.write(backup_time.strftime('%Y-%m-%d %H:%M:%S'))
-
-def save_last_attempt_time(attempt_time):
-    """Save the last backup attempt time to file"""
-    if not os.path.exists(ADDON_DATA_PATH):
-        os.makedirs(ADDON_DATA_PATH)
-    with open(LAST_ATTEMPT_FILE, 'w') as f:
-        f.write(attempt_time.strftime('%Y-%m-%d %H:%M:%S'))
-
-def check_reminders(current_time, schedule_time):
+def check_reminders(current_time, schedule_time, schedule_type):
     """Check if we should show any reminder notifications"""
     # Don't show reminders if scheduler is disabled
     if not ADDON.getSettingBool('enable_scheduler'):
@@ -73,10 +57,26 @@ def check_reminders(current_time, schedule_time):
     if not ADDON.getSettingBool('enable_reminders'):
         return False, None
 
-    # Calculate time difference in minutes
-    current_minutes = current_time.hour * 60 + current_time.minute
-    schedule_minutes = schedule_time.hour * 60 + schedule_time.minute
-    time_diff = schedule_minutes - current_minutes
+    now = current_time.replace(second=0, microsecond=0)
+    target_time = datetime.combine(now.date(), schedule_time)
+
+    if schedule_type == 1:  # Weekly
+        schedule_day = ADDON.getSettingInt('schedule_day')
+        target_time += timedelta(days=(schedule_day - now.weekday()) % 7)
+        if target_time <= now:
+            target_time += timedelta(days=7)
+    elif schedule_type == 2:  # Monthly
+        schedule_date = ADDON.getSettingInt('schedule_date') + 1
+        target_time = target_time.replace(day=schedule_date)
+        if target_time <= now:
+            if target_time.month == 12:
+                target_time = target_time.replace(year=target_time.year + 1, month=1)
+            else:
+                target_time = target_time.replace(month=target_time.month + 1)
+    elif target_time <= now:  # Daily
+        target_time += timedelta(days=1)
+
+    time_diff = int((target_time - now).total_seconds() // 60)
 
     # Check each reminder interval
     if time_diff == 60 and ADDON.getSettingBool('reminder_1hour'):
@@ -89,6 +89,32 @@ def check_reminders(current_time, schedule_time):
         return True, 1
 
     return False, None
+
+def get_latest_scheduled_time(current_time, schedule_time, schedule_type):
+    """Return the most recent scheduled occurrence at or before current_time."""
+    now = current_time.replace(second=0, microsecond=0)
+    scheduled_time = datetime.combine(now.date(), schedule_time)
+
+    if schedule_type == 0:  # Daily
+        if scheduled_time > now:
+            scheduled_time -= timedelta(days=1)
+    elif schedule_type == 1:  # Weekly
+        schedule_day = ADDON.getSettingInt('schedule_day')
+        scheduled_time += timedelta(days=(schedule_day - now.weekday()) % 7)
+        if scheduled_time > now:
+            scheduled_time -= timedelta(days=7)
+    elif schedule_type == 2:  # Monthly
+        schedule_date = ADDON.getSettingInt('schedule_date') + 1
+        scheduled_time = scheduled_time.replace(day=schedule_date)
+        if scheduled_time > now:
+            if scheduled_time.month == 1:
+                scheduled_time = scheduled_time.replace(year=scheduled_time.year - 1, month=12)
+            else:
+                scheduled_time = scheduled_time.replace(month=scheduled_time.month - 1)
+    else:
+        raise ValueError(f"Unsupported schedule type: {schedule_type}")
+
+    return scheduled_time
 
 def should_run_backup():
     """Check if it's time to run a scheduled backup"""
@@ -112,81 +138,40 @@ def should_run_backup():
     schedule_type = ADDON.getSettingInt('schedule_type')  # 0=Daily, 1=Weekly, 2=Monthly
     run_missed = ADDON.getSettingBool('run_missed_backups')
 
-    # Get the target backup time for today
-    target_time = datetime.combine(current_time.date(), schedule_time)
-    
     # Get last backup and attempt times
     last_backup = get_last_backup_time()
     last_attempt = get_last_attempt_time()
-    
-    # Check if we're within the backup window
-    current_minutes = current_time.hour * 60 + current_time.minute
-    schedule_minutes = schedule_time.hour * 60 + schedule_time.minute
-    time_diff = schedule_minutes - current_minutes
-    
+
+    try:
+        scheduled_time = get_latest_scheduled_time(current_time, schedule_time, schedule_type)
+    except (ValueError, TypeError) as e:
+        log(f"Error calculating scheduled backup time: {str(e)}", xbmc.LOGERROR)
+        return False, False, None, False, False, None
+
     # Check for reminders
-    should_remind, reminder_minutes = check_reminders(current_time, schedule_time)
-    
+    should_remind, reminder_minutes = check_reminders(current_time, schedule_time, schedule_type)
+
     # Return tuple of (should_run, is_missed, missed_date, show_warning, should_remind, reminder_minutes)
     def check_result(should_run, is_missed=False, missed_date=None, show_warning=False, should_remind=False, reminder_minutes=None):
         return (should_run, is_missed, missed_date, show_warning, should_remind, reminder_minutes)
 
-    # A backup only counts as done when it completed successfully. The service
-    # records last_attempt before starting and last_backup only after
-    # create_backup() succeeds, both using the same timestamp, so a successful
-    # run leaves the two values identical. If they differ, the most recent
-    # attempt failed or was aborted and must NOT suppress the missed-backup retry.
-    if last_attempt and last_backup and last_attempt == last_backup:
-        return check_result(False)
-
     # After a failed/aborted attempt, wait before retrying so a broken backup
-    # does not retry every minute. The scheduled-time path is never delayed.
-    if time_diff != 0 and last_attempt and last_attempt != last_backup:
-        if (current_time - last_attempt) < timedelta(minutes=MISSED_RETRY_COOLDOWN_MINUTES):
-            return check_result(False)
+    # does not retry every minute.
+    if (last_attempt and last_attempt != last_backup and last_attempt >= scheduled_time
+            and (current_time - last_attempt) < timedelta(minutes=MISSED_RETRY_COOLDOWN_MINUTES)):
+        return check_result(False, should_remind=should_remind, reminder_minutes=reminder_minutes)
 
-    if schedule_type == 0:  # Daily
-        if time_diff == 0:  # At scheduled time
-            return check_result(True)
-        elif run_missed and last_backup:
-            # Run if we missed today's backup and haven't run yet
-            if current_time > target_time and last_backup.date() < current_time.date():
-                return check_result(True, True, target_time.date())
-            
-    elif schedule_type == 1:  # Weekly
-        schedule_day = ADDON.getSettingInt('schedule_day')  # 0=Monday, 6=Sunday
-        is_schedule_day = current_time.weekday() == schedule_day
-        
-        if is_schedule_day:
-            if time_diff == 0:  # At scheduled time
-                return check_result(True)
-            elif run_missed and last_backup:
-                # If it's still the scheduled day but we missed the window
-                if current_time > target_time and last_backup.date() < current_time.date():
-                    return check_result(True, True, target_time.date())
-        elif run_missed and last_backup:
-            # If we completely missed the last scheduled day
-            last_schedule = current_time - timedelta(days=(current_time.weekday() - schedule_day) % 7)
-            if current_time > last_schedule and (last_backup is None or last_backup < last_schedule):
-                return check_result(True, True, last_schedule.date())
-            
-    elif schedule_type == 2:  # Monthly
-        schedule_date = ADDON.getSettingInt('schedule_date') + 1  # Convert 0-based to 1-based
-        is_schedule_date = current_time.day == schedule_date
-        
-        if is_schedule_date:
-            if time_diff == 0:  # At scheduled time
-                return check_result(True)
-            elif run_missed and last_backup:
-                # If it's still the scheduled date but we missed the window
-                if current_time > target_time and last_backup.date() < current_time.date():
-                    return check_result(True, True, target_time.date())
-        elif run_missed and last_backup:
-            # If we completely missed the last scheduled date
-            if current_time.day > schedule_date:
-                last_schedule = current_time.replace(day=schedule_date)
-                if last_backup is None or last_backup < last_schedule:
-                    return check_result(True, True, last_schedule.date())
+    # The latest scheduled occurrence can be in the past even when today's
+    # schedule time is still ahead (for example after downtime overnight).
+    if last_backup and last_backup >= scheduled_time:
+        return check_result(False, should_remind=should_remind, reminder_minutes=reminder_minutes)
+
+    now_minute = current_time.replace(second=0, microsecond=0)
+    if now_minute == scheduled_time:
+        return check_result(True)
+
+    if run_missed and scheduled_time < now_minute:
+        return check_result(True, True, scheduled_time.date())
 
     return check_result(False, should_remind=should_remind, reminder_minutes=reminder_minutes)
 
@@ -270,32 +255,30 @@ def main():
                 if is_missed:
                     # Format the missed date
                     date_str = missed_date.strftime('%Y-%m-%d')
-                    log(ADDON.getLocalizedString(32099) % date_str, xbmc.LOGINFO)
-                    backup_manager.notify(ADDON.getLocalizedString(32098), date_str, persistent=True)
+                    missed_message = ADDON.getLocalizedString(32099) % date_str
+                    log(missed_message, xbmc.LOGINFO)
+                    backup_manager.notify(missed_message, persistent=True)
                 else:
                     # Starting backup now
                     log(ADDON.getLocalizedString(32087), xbmc.LOGINFO)
                     backup_manager.notify(ADDON.getLocalizedString(32087), persistent=True)
                 
                 try:
-                    # Save attempt time before starting
-                    save_last_attempt_time(current_time)
-                    
                     # Run the backup
-                    success, message = backup_manager.create_backup()
+                    success, message = backup_manager.create_backup(backup_name='scheduled')
                     
                     if success:
-                        save_last_backup_time(current_time)
                         log(ADDON.getLocalizedString(32088), xbmc.LOGINFO)
                     else:
                         error_msg = f"{ADDON.getLocalizedString(32089)}: {message}"
                         log(error_msg, xbmc.LOGERROR)
-                        # Show persistent notification for failed backup
-                        backup_manager.notify(ADDON.getLocalizedString(32089), message, persistent=True)
+                        backup_manager.notify(error_msg, persistent=True)
+                except BackupAlreadyRunningError as e:
+                    log(f"Scheduled backup skipped: {e}", xbmc.LOGINFO)
                 except Exception as e:
                     error_msg = f"{ADDON.getLocalizedString(32089)}: {str(e)}"
                     log(error_msg, xbmc.LOGERROR)
-                    backup_manager.notify(ADDON.getLocalizedString(32089), str(e), persistent=True)
+                    backup_manager.notify(error_msg, persistent=True)
             last_check = current_time
         
         # Sleep for 30 seconds before checking again

@@ -60,7 +60,7 @@ remote backup for LibreELEC.
 | Local | Store backups on the LibreELEC device |
 | SMB / NFS | Use a NAS or network share |
 | FTP / SFTP / WebDAV | Connect to compatible remote servers |
-| Google Drive | Browser login, visual folder selection, resumable uploads, and restore support |
+| Google Drive | Browser login, visual folder selection, chunked uploads, and restore support |
 
 ### What Can Be Backed Up
 - 📁 System Configuration Files
@@ -72,7 +72,16 @@ remote backup for LibreELEC.
 
 ## 📦 Latest Updates
 
-### Version 1.5.11 (December 14, 2026) — Test Connection dialog and backup rotation fixes
+### Version 1.5.11 (December 22, 2026) — HOTFIX: Scheduler, remote validation, and duplicate-run fixes
+- Fixed recurring scheduled backups and catch-up for the latest missed occurrence
+- Made reminders follow the configured schedule and include the missed occurrence date
+- Checks remote destinations can upload and remove a temporary file before building a backup
+- Verifies remote uploads against the exact completed file size and retries incomplete transfers up to three times
+- Rejects incomplete Google Drive resumable uploads instead of accepting a final HTTP 308 response
+- Reports actionable scheduled failure reasons, including expired Google Drive authorization
+- Prevents manual and scheduled backups from running concurrently and records manual backup state
+- Retries failed scheduled backups after 15 minutes; each retry builds a fresh backup and restarts the upload
+- Manual failures retry only when a scheduled backup is due; scheduled retries rebuild the backup after the 15-minute cooldown
 - Fixed the Test Connection result dialog appearing behind the add-on main menu
 - Fixed backup rotation not recognizing Google Drive backups; it now lists Drive files, orders them by `modifiedTime`, and deletes by file ID
 - Corrected SMB/NFS rotation to inspect the actual remote location instead of the local staging folder

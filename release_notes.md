@@ -1,6 +1,17 @@
 # LibreELEC Backupper Release Notes
 
-## Latest Release: 1.5.11 (2026-12-14) — Test Connection dialog and backup rotation fixes
+## Latest Release: 1.5.11 (2026-12-22) — HOTFIX: Scheduler, remote validation, and duplicate-run fixes
+
+- Fixed recurring scheduled backups and catch-up for the latest missed occurrence
+- Made reminders follow the configured schedule and include the missed occurrence date
+- Checks remote destinations can upload and remove a temporary file before building a backup
+- Verifies remote uploads against the exact completed file size and retries incomplete transfers up to three times
+- Rejects incomplete Google Drive resumable uploads instead of accepting a final HTTP 308 response
+- Reports actionable scheduled failure reasons, including expired Google Drive authorization
+- Prevents manual and scheduled backups from running concurrently and records manual backup state
+- Retries failed scheduled backups after 15 minutes; each retry builds a fresh backup and restarts the upload
+- Manual failures retry only when a scheduled backup is due; scheduled retries rebuild the backup after the 15-minute cooldown
+- Includes the Test Connection dialog and backup rotation fixes from the previous 1.5.11 notes
 
 - Fixed the Test Connection result dialog appearing behind the add-on main menu
 - Fixed backup rotation not recognizing Google Drive backups; it now lists Drive files, orders them by `modifiedTime`, and deletes by file ID

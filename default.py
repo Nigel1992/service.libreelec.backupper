@@ -2,7 +2,7 @@ import sys
 import xbmc
 import xbmcaddon
 import xbmcgui
-from resources.lib.backup_utils import BackupManager
+from resources.lib.backup_utils import BackupAlreadyRunningError, BackupManager
 from resources.lib.remote_browser import RemoteBrowser
 
 try:
@@ -54,7 +54,11 @@ def main():
     command = sys.argv[1]
 
     if command == 'backup_now':
-        success, message = backup_manager.create_backup()
+        try:
+            success, message = backup_manager.create_backup()
+        except BackupAlreadyRunningError as e:
+            popup_message(addon.getAddonInfo("name"), str(e))
+            return
         if success:
             try:
                 show_popup = addon.getSettingBool('show_backup_summary_popup')

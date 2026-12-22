@@ -9,7 +9,7 @@ import xbmc
 import xbmcgui
 import xbmcaddon
 import xbmcvfs
-from resources.lib.backup_utils import BackupManager
+from resources.lib.backup_utils import BackupAlreadyRunningError, BackupManager
 from resources.lib.remote_browser import RemoteBrowser
 from resources.lib.email_utils import EmailNotifier
 from resources.lib.storage_settings import get_storage_type
@@ -451,7 +451,11 @@ def show_main_menu():
             return
 
         if selected_action == 'backup':
-            success, message = backup_utils.create_backup()
+            try:
+                success, message = backup_utils.create_backup()
+            except BackupAlreadyRunningError as e:
+                popup_message(ADDON_NAME, str(e))
+                return
             if success:
                 if should_show_backup_summary_popup():
                     if not backup_utils.show_last_operation_summary():
@@ -490,7 +494,11 @@ def show_main_menu():
 def backup():
     """Create a backup"""
     backup_utils = BackupManager()
-    success, message = backup_utils.create_backup()
+    try:
+        success, message = backup_utils.create_backup()
+    except BackupAlreadyRunningError as e:
+        popup_message(ADDON_NAME, str(e))
+        return False
     if success:
         if should_show_backup_summary_popup():
             backup_utils.show_last_operation_summary()

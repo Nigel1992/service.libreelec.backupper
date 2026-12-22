@@ -19,10 +19,13 @@ import re
 import ftplib
 import socket
 import urllib.parse
+import io
 import requests
 import xml.etree.ElementTree as ET
 import textwrap
 import shutil
+import tempfile
+import uuid
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 import xbmcgui
@@ -32,12 +35,21 @@ from .google_drive import GoogleDrive
 from .bandwidth import UploadLimiter, ThrottledReader
 
 
+REMOTE_UPLOAD_ATTEMPTS = 3
+
+
 try:
     from .custom_gui import ask_yesno, show_message, show_textviewer
 except Exception:
     ask_yesno = None
     show_message = None
     show_textviewer = None
+
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 
 def popup_message(title, text):
@@ -137,6 +149,10 @@ SFTP_PASSPHRASE_SETTING_IDS = [
     "remote_passphrase", "sftp_passphrase", "passphrase",
 ]
 
+class BackupAlreadyRunningError(RuntimeError):
+    """Raised when another process already owns the backup lock."""
+
+
 class BackupManager:
     """Utility class to manage config backups"""
 
@@ -164,6 +180,7 @@ class BackupManager:
         self.update_backup_location()
         self._temp_files = set()  # Track temporary files
         self.remote_connection = None
+        self.remote_connection_error = None
         self.google_drive = GoogleDrive(self.addon)
         try:
             self.upload_speed_mbps = float(self.addon.getSetting('upload_speed_mbps') or 0)
@@ -541,6 +558,7 @@ class BackupManager:
 
     def connect_remote(self):
         """Connect to the remote location"""
+        self.remote_connection_error = None
         if self.location_type == 0:  # Local
             return True
         
@@ -557,6 +575,7 @@ class BackupManager:
             if self.remote_type == 5:  # Google Drive
                 if not self.remote_path:
                     self._log("Google Drive folder name is missing", xbmc.LOGERROR)
+                    self.remote_connection_error = "Google Drive destination folder is missing."
                     return False
                 self.google_drive.list_files(self.google_drive.folder_id(self.remote_path))
                 self.remote_connection = {'google_drive': True, 'path': self.remote_path}
@@ -589,6 +608,7 @@ class BackupManager:
                         nfs_path = f"{parts[0]}:/{parts[1]}"
                 if not nfs_path or ':' not in nfs_path:
                     self._log(f"Invalid NFS path: {self.remote_path}", xbmc.LOGERROR)
+                    self.remote_connection_error = "The configured NFS path is invalid."
                     return False
                 mount_point = os.path.join(xbmcvfs.translatePath('special://temp'), 'libreelec_backupper_nfs')
                 os.makedirs(mount_point, exist_ok=True)
@@ -599,6 +619,7 @@ class BackupManager:
                 )
                 if result != 0:
                     self._log(f"NFS mount failed with result code: {result}", xbmc.LOGERROR)
+                    self.remote_connection_error = "Could not mount the NFS destination. Check the server and export path."
                     return False
                 os.listdir(mount_point)
                 self.remote_connection = mount_point
@@ -660,6 +681,7 @@ class BackupManager:
                     self._log("BackupManager: Paramiko unavailable, using CLI-based SFTP backend", xbmc.LOGINFO)
                     if not self._sftp_use_key():
                         self._log("CLI SFTP backend requires key-based authentication", xbmc.LOGERROR)
+                        self.remote_connection_error = "SFTP key authentication is required by this device, but no key is configured."
                         return False
                     key_path = self._sftp_private_key_path()
                     passphrase = self._sftp_key_passphrase()
@@ -700,6 +722,7 @@ class BackupManager:
                     self._log("BackupManager: WebDAV session created successfully", xbmc.LOGINFO)
                 except Exception as e:
                     self._log(f"BackupManager: Failed to create WebDAV session: {str(e)}", xbmc.LOGERROR)
+                    self.remote_connection_error = "Could not initialize the WebDAV connection. Check the server and network."
                     return False
                 
                 # Set credentials if provided
@@ -709,6 +732,7 @@ class BackupManager:
                         self._log("WebDAV credentials set successfully", xbmc.LOGINFO)
                     except Exception as e:
                         self._log(f"Failed to set WebDAV credentials: {str(e)}", xbmc.LOGERROR)
+                        self.remote_connection_error = "Could not configure WebDAV credentials."
                         return False
                 
                 # Test connection with retry logic
@@ -729,20 +753,34 @@ class BackupManager:
                     else:
                         self._log(f"BackupManager: WebDAV connection failed with status code: {response.status_code}", xbmc.LOGERROR)
                         self._log(f"BackupManager: WebDAV response: {response.text}", xbmc.LOGERROR)
+                        self.remote_connection_error = f"WebDAV rejected the connection check (HTTP {response.status_code})."
                         return False
                 except requests.exceptions.RetryError as e:
                     self._log(f"BackupManager: WebDAV connection failed after retries: {str(e)}", xbmc.LOGERROR)
+                    self.remote_connection_error = "WebDAV connection failed after retries. Check server availability."
                     return False
                 except requests.exceptions.RequestException as e:
                     self._log(f"BackupManager: WebDAV request failed: {str(e)}", xbmc.LOGERROR)
+                    self.remote_connection_error = "WebDAV request failed. Check the URL, network, and credentials."
                     return False
                 except Exception as e:
                     self._log(f"BackupManager: Unexpected error during WebDAV connection: {str(e)}", xbmc.LOGERROR)
+                    self.remote_connection_error = "An unexpected error occurred while connecting to WebDAV."
                     return False
                 
         except Exception as e:
             self._log(f"Error connecting to remote location: {str(e)}", xbmc.LOGERROR)
             self.log_verbose("connect_remote:error", error=str(e))
+            if self.remote_type == 5:
+                error = str(e).lower()
+                if "authorization expired" in error:
+                    self.remote_connection_error = "Google Drive authorization expired. Reconnect Google Drive in the add-on settings."
+                elif "not connected" in error:
+                    self.remote_connection_error = "Google Drive is not connected. Connect it in the add-on settings."
+                else:
+                    self.remote_connection_error = "Could not connect to Google Drive. Check authorization, network, and destination folder."
+            else:
+                self.remote_connection_error = "Could not connect to the remote backup destination. Check the network, path, and credentials."
             return False
     
     def disconnect_remote(self):
@@ -780,6 +818,67 @@ class BackupManager:
                 
         except Exception as e:
             self._log(f"Error disconnecting from remote location: {str(e)}", xbmc.LOGERROR)
+
+    def check_remote_write_access(self):
+        """Verify the configured remote destination can create and remove a file."""
+        test_name = f"backupper_write_test_{uuid.uuid4().hex}.tmp"
+        test_data = b"LibreELEC Backupper remote destination check"
+        local_test_path = None
+        write_started = False
+
+        try:
+            if self.remote_type == 5:  # Google Drive
+                with tempfile.NamedTemporaryFile(prefix="backupper_check_", delete=False) as test_file:
+                    test_file.write(test_data)
+                    local_test_path = test_file.name
+                write_started = True
+                if not self.google_drive.upload(local_test_path, self.remote_path, test_name):
+                    raise OSError("Google Drive rejected the test upload")
+            elif self.remote_type == 0:  # SMB
+                remote_path = self.get_remote_path(test_name)
+                write_started = True
+                with xbmcvfs.File(remote_path, 'wb') as remote_file:
+                    if remote_file.write(test_data) is False:
+                        raise OSError("SMB test write failed")
+            elif self.remote_type == 1:  # NFS
+                remote_path = self.get_remote_path(test_name)
+                write_started = True
+                with open(remote_path, 'wb') as remote_file:
+                    remote_file.write(test_data)
+                    remote_file.flush()
+                    os.fsync(remote_file.fileno())
+            elif self.remote_type == 2:  # FTP
+                write_started = True
+                self.remote_connection.storbinary(f'STOR {test_name}', io.BytesIO(test_data))
+            elif self.remote_type == 3:  # SFTP
+                write_started = True
+                self.remote_connection.putfo(io.BytesIO(test_data), test_name, file_size=len(test_data))
+            elif self.remote_type == 4:  # WebDAV
+                remote_url = self.get_remote_path(test_name)
+                write_started = True
+                response = self.remote_connection['session'].put(remote_url, data=test_data, timeout=30)
+                if response.status_code not in [200, 201, 204]:
+                    raise OSError(f"WebDAV rejected the test upload (HTTP {response.status_code})")
+            else:
+                raise ValueError(f"Unsupported remote storage type: {self.remote_type}")
+
+            if not self.delete_remote_file(test_name):
+                return False, "Remote storage accepted a test write but could not delete it. Check delete permissions."
+            return True, ""
+        except Exception as exc:
+            self._log(
+                f"Remote destination write check failed ({type(exc).__name__})",
+                xbmc.LOGERROR
+            )
+            if write_started and not self.delete_remote_file(test_name):
+                self._log("Remote destination write check could not remove its temporary file", xbmc.LOGERROR)
+            return False, "Cannot write to the remote backup destination. Check its connection and write/delete permissions."
+        finally:
+            if local_test_path and os.path.exists(local_test_path):
+                try:
+                    os.remove(local_test_path)
+                except OSError as exc:
+                    self._log(f"Unable to remove local remote-check file: {exc}", xbmc.LOGWARNING)
     
     def get_remote_path(self, filename):
         """Get the full path to a file on the remote location"""
@@ -808,7 +907,7 @@ class BackupManager:
                 return f"{base_url}/{filename}"
     
     def upload_file(self, local_path, remote_filename):
-        """Upload a file to the remote location"""
+        """Upload a file and verify the completed remote file size."""
         try:
             if not os.path.exists(local_path):
                 self._log(f"BackupManager: Upload aborted missing local file {local_path}", xbmc.LOGERROR)
@@ -817,106 +916,197 @@ class BackupManager:
             file_size = os.path.getsize(local_path)
             file_size_str = self.format_size(file_size)
             self._log(f"BackupManager: Upload start local={local_path} remote={remote_filename} size={file_size_str}", xbmc.LOGINFO)
-            
-            # Show initial upload notification
             self.notify("Uploading backup...", persistent=True)
             self.update_progress(0, "Uploading backup...", f"Size: {file_size_str}")
             upload_limiter = self.upload_limiter()
 
-            if self.remote_type == 5:  # Google Drive
-                if not self.remote_connection:
-                    return False
-                return self.google_drive.upload(local_path, self.remote_path, remote_filename,
-                                                progress=lambda sent, total: self._upload_progress_callback(sent, total),
-                                                limiter=upload_limiter)
-            elif self.remote_type == 0:  # SMB
-                remote_path = self.get_remote_path(remote_filename)
-                self._log(f"BackupManager: SMB upload to {remote_path}", xbmc.LOGINFO)
-                with open(local_path, 'rb') as local_file:
-                    with xbmcvfs.File(remote_path, 'wb') as remote_file:
-                        bytes_uploaded = 0
-                        last_update = time.time()
-                        update_interval = 0.5  # Update every 0.5 seconds
-                        chunk_size = 8192  # 8KB chunks
-                        
-                        while True:
-                            chunk = local_file.read(chunk_size)
-                            if not chunk:
-                                break
-                                
-                            remote_file.write(chunk)
-                            upload_limiter.wait(len(chunk))
-                            bytes_uploaded += len(chunk)
-                            current_time = time.time()
-                            
-                            if current_time - last_update >= update_interval:
-                                progress = int((bytes_uploaded / file_size) * 100)
-                                uploaded_str = self.format_size(bytes_uploaded)
-                                
-                                # Update progress dialog only
-                                self.update_progress(
-                                    progress,
-                                    "Uploading backup...",
-                                    f"{uploaded_str} / {file_size_str}"
-                                )
-                                
-                                last_update = current_time
-                
-            elif self.remote_type == 1:  # NFS
-                if not self.remote_connection:
-                    return False
-                dest_path = os.path.join(self.remote_connection, remote_filename)
-                self._log(f"BackupManager: NFS upload dest={dest_path}", xbmc.LOGINFO)
-                self.buffered_copy(local_path, dest_path, file_size, 0, file_size, upload_limiter)
-                
-            elif self.remote_type == 2:  # FTP
-                if not self.remote_connection:
-                    return False
-                    
-                with open(local_path, 'rb') as local_file:
-                    self._log(f"BackupManager: FTP STOR {remote_filename}", xbmc.LOGINFO)
-                    self.remote_connection.storbinary(
-                        f'STOR {remote_filename}',
-                        ThrottledReader(local_file, upload_limiter),
-                        callback=lambda sent: self._upload_progress_callback(sent, file_size)
+            for attempt in range(1, REMOTE_UPLOAD_ATTEMPTS + 1):
+                upload_result = None
+                remote_size = None
+                try:
+                    upload_result = self._upload_file_once(
+                        local_path, remote_filename, file_size, file_size_str, upload_limiter
                     )
-                
-            elif self.remote_type == 3:  # SFTP
-                if not self.remote_connection:
-                    return False
-                    
-                self._log(f"BackupManager: SFTP upload {remote_filename}", xbmc.LOGINFO)
-                def progress_callback(sent, total):
-                    self._upload_progress_callback(sent, total)
-                
-                with open(local_path, 'rb') as local_file:
-                    self.remote_connection.putfo(ThrottledReader(local_file, upload_limiter), remote_filename,
-                                                file_size=file_size, callback=progress_callback)
-                
-            elif self.remote_type == 4:  # WebDAV
-                if not self.remote_connection:
-                    return False
-                    
-                url = self.remote_connection['base_url'].rstrip('/') + '/' + remote_filename
-                session = self.remote_connection['session']
-                self._log(f"BackupManager: WebDAV PUT {url}", xbmc.LOGINFO)
-                
-                with open(local_path, 'rb') as local_file:
-                    response = session.put(url, data=self._create_upload_generator(local_file, file_size, upload_limiter))
-                    
-                if response.status_code not in [200, 201, 204]:
-                    self._log(f"BackupManager: WebDAV upload failed status={response.status_code} text={response.text}", xbmc.LOGERROR)
-                    return False
+                    if not upload_result:
+                        raise IOError("Remote server did not confirm the upload")
 
-            # Show completion notification
-            self.notify("Upload complete", persistent=True)
-            self.update_progress(100, "Upload complete")
-            self._log("BackupManager: Upload finished", xbmc.LOGINFO)
-            return True
-                
+                    remote_size = None
+                    if isinstance(upload_result, dict):
+                        try:
+                            remote_size = int(upload_result.get('size'))
+                        except (TypeError, ValueError):
+                            pass
+                    if remote_size is None:
+                        remote_size = self._get_remote_file_size_bytes(remote_filename)
+                    if remote_size is None:
+                        raise IOError("Could not verify the remote file size")
+                    if remote_size != file_size:
+                        raise IOError(
+                            f"Remote file size mismatch: expected {file_size} bytes, found {remote_size} bytes"
+                        )
+
+                except Exception as exc:
+                    self._log(
+                        f"BackupManager: Upload attempt {attempt}/{REMOTE_UPLOAD_ATTEMPTS} failed: {exc}",
+                        xbmc.LOGERROR
+                    )
+                    if remote_size is None and self.remote_type != 5:
+                        remote_size = self._get_remote_file_size_bytes(remote_filename)
+                    drive_file_id = (
+                        upload_result.get('id')
+                        if self.remote_type == 5 and isinstance(upload_result, dict)
+                        else None
+                    )
+                    if drive_file_id or (remote_size is not None and remote_size != file_size):
+                        try:
+                            if drive_file_id:
+                                deleted = self.google_drive.delete_by_id(drive_file_id)
+                            else:
+                                deleted = self.delete_remote_file(remote_filename)
+                            if not deleted:
+                                self._log(
+                                    f"BackupManager: Could not remove incomplete remote file {remote_filename}",
+                                    xbmc.LOGWARNING
+                                )
+                        except Exception as cleanup_error:
+                            self._log(
+                                f"BackupManager: Error removing incomplete remote file: {cleanup_error}",
+                                xbmc.LOGWARNING
+                            )
+                    if attempt < REMOTE_UPLOAD_ATTEMPTS:
+                        time.sleep(attempt)
+                    continue
+
+                try:
+                    self.notify("Upload complete", persistent=True)
+                    self.update_progress(100, "Upload complete")
+                except Exception as notify_error:
+                    self._log(f"BackupManager: Could not show upload completion notification: {notify_error}", xbmc.LOGWARNING)
+                self._log(
+                    f"BackupManager: Upload verified remote={remote_filename} bytes={remote_size}",
+                    xbmc.LOGINFO
+                )
+                return True
+
+            failure_message = (
+                f"The remote backup could not be fully uploaded and verified after "
+                f"{REMOTE_UPLOAD_ATTEMPTS} attempts."
+            )
+            self.notify(
+                "Upload failed",
+                failure_message,
+                persistent=True
+            )
+            self.update_progress(0, "Upload failed", "Remote upload could not be verified")
+            return False
         except Exception as e:
             self._log(f"Error uploading file: {str(e)}", xbmc.LOGERROR)
             return False
+
+    def _upload_file_once(self, local_path, remote_filename, file_size, file_size_str, upload_limiter):
+        """Perform one remote transfer; the caller verifies its result."""
+        if self.remote_type == 5:  # Google Drive
+            if not self.remote_connection:
+                return False
+            return self.google_drive.upload(
+                local_path,
+                self.remote_path,
+                remote_filename,
+                progress=lambda sent, total: self._upload_progress_callback(sent, total),
+                limiter=upload_limiter,
+                return_metadata=True
+            )
+        elif self.remote_type == 0:  # SMB
+            remote_path = self.get_remote_path(remote_filename)
+            self._log(f"BackupManager: SMB upload to {remote_path}", xbmc.LOGINFO)
+            with open(local_path, 'rb') as local_file:
+                with xbmcvfs.File(remote_path, 'wb') as remote_file:
+                    bytes_uploaded = 0
+                    last_update = time.time()
+                    update_interval = 0.5
+                    chunk_size = 8192
+
+                    while True:
+                        chunk = local_file.read(chunk_size)
+                        if not chunk:
+                            break
+
+                        remote_file.write(chunk)
+                        upload_limiter.wait(len(chunk))
+                        bytes_uploaded += len(chunk)
+                        current_time = time.time()
+
+                        if current_time - last_update >= update_interval:
+                            progress = int((bytes_uploaded / file_size) * 100)
+                            uploaded_str = self.format_size(bytes_uploaded)
+                            self.update_progress(
+                                progress,
+                                "Uploading backup...",
+                                f"{uploaded_str} / {file_size_str}"
+                            )
+                            last_update = current_time
+
+        elif self.remote_type == 1:  # NFS
+            if not self.remote_connection:
+                return False
+            dest_path = os.path.join(self.remote_connection, remote_filename)
+            self._log(f"BackupManager: NFS upload dest={dest_path}", xbmc.LOGINFO)
+            self.buffered_copy(local_path, dest_path, file_size, 0, file_size, upload_limiter)
+
+        elif self.remote_type == 2:  # FTP
+            if not self.remote_connection:
+                return False
+
+            with open(local_path, 'rb') as local_file:
+                self._log(f"BackupManager: FTP STOR {remote_filename}", xbmc.LOGINFO)
+                self.remote_connection.storbinary(
+                    f'STOR {remote_filename}',
+                    ThrottledReader(local_file, upload_limiter),
+                    callback=lambda sent: self._upload_progress_callback(sent, file_size)
+                )
+
+        elif self.remote_type == 3:  # SFTP
+            if not self.remote_connection:
+                return False
+
+            self._log(f"BackupManager: SFTP upload {remote_filename}", xbmc.LOGINFO)
+
+            def progress_callback(sent, total):
+                self._upload_progress_callback(sent, total)
+
+            with open(local_path, 'rb') as local_file:
+                self.remote_connection.putfo(
+                    ThrottledReader(local_file, upload_limiter),
+                    remote_filename,
+                    file_size=file_size,
+                    callback=progress_callback
+                )
+
+        elif self.remote_type == 4:  # WebDAV
+            if not self.remote_connection:
+                return False
+
+            url = self.remote_connection['base_url'].rstrip('/') + '/' + remote_filename
+            session = self.remote_connection['session']
+            self._log(f"BackupManager: WebDAV PUT {url}", xbmc.LOGINFO)
+
+            with open(local_path, 'rb') as local_file:
+                response = session.put(
+                    url,
+                    data=self._create_upload_generator(local_file, file_size, upload_limiter)
+                )
+
+            if response.status_code not in [200, 201, 204]:
+                self._log(
+                    f"BackupManager: WebDAV upload failed status={response.status_code} text={response.text}",
+                    xbmc.LOGERROR
+                )
+                return False
+
+        else:
+            raise ValueError(f"Unsupported remote storage type: {self.remote_type}")
+
+        return True
             
     def _upload_progress_callback(self, sent, total):
         """Callback for upload progress"""
@@ -1496,6 +1686,8 @@ class BackupManager:
     def _get_remote_file_size_bytes(self, filename):
         """Best-effort remote file size lookup across supported protocols."""
         try:
+            if self.remote_type == 4 and hasattr(self, '_last_webdav_listing'):
+                self._last_webdav_listing.pop(filename, None)
             info = self.get_remote_file_info(filename)
             if isinstance(info, dict):
                 size = info.get('size')
@@ -1653,7 +1845,7 @@ class BackupManager:
                 # Delete the file via WebDAV
                 remote_url = self.get_remote_path(filename)
                 response = self.remote_connection['session'].delete(remote_url)
-                return response.status_code in [200, 204]
+                return response.status_code in [200, 202, 204]
                 
         except Exception as e:
             self._log(f"Error deleting file from remote location: {str(e)}", xbmc.LOGERROR)
@@ -2216,7 +2408,73 @@ class BackupManager:
         self._log(f"BackupManager: buffered_copy complete bytes={bytes_copied}", xbmc.LOGINFO)
         return bytes_copied
 
+    def _acquire_backup_lock(self):
+        profile_dir = xbmcvfs.translatePath(self.addon.getAddonInfo('profile'))
+        os.makedirs(profile_dir, exist_ok=True)
+        lock_file = open(os.path.join(profile_dir, 'backup_in_progress.lock'), 'a+')
+
+        try:
+            if fcntl is not None:
+                try:
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as exc:
+                    raise BackupAlreadyRunningError(
+                        "A backup is already in progress. This duplicate request was skipped."
+                    ) from exc
+            else:
+                import msvcrt
+
+                lock_file.seek(0, os.SEEK_END)
+                if lock_file.tell() == 0:
+                    lock_file.write('0')
+                    lock_file.flush()
+                lock_file.seek(0)
+                try:
+                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+                except OSError as exc:
+                    raise BackupAlreadyRunningError(
+                        "A backup is already in progress. This duplicate request was skipped."
+                    ) from exc
+        except Exception:
+            lock_file.close()
+            raise
+
+        return lock_file
+
+    def _release_backup_lock(self, lock_file):
+        try:
+            if fcntl is not None:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+            else:
+                import msvcrt
+
+                lock_file.seek(0)
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+        except OSError as exc:
+            self._log(f"Unable to release backup lock: {exc}", xbmc.LOGWARNING)
+        finally:
+            lock_file.close()
+
+    def _save_backup_state(self, filename, backup_time):
+        profile_dir = xbmcvfs.translatePath(self.addon.getAddonInfo('profile'))
+        os.makedirs(profile_dir, exist_ok=True)
+        with open(os.path.join(profile_dir, filename), 'w') as state_file:
+            state_file.write(backup_time.strftime('%Y-%m-%d %H:%M:%S'))
+
     def create_backup(self, backup_name=None):
+        """Create a backup while preventing concurrent runs across Kodi processes."""
+        lock_file = self._acquire_backup_lock()
+        try:
+            attempt_time = datetime.now()
+            self._save_backup_state('last_attempt.txt', attempt_time)
+            result = self._create_backup_unlocked(backup_name)
+            if result[0]:
+                self._save_backup_state('last_backup.txt', datetime.now())
+            return result
+        finally:
+            self._release_backup_lock(lock_file)
+
+    def _create_backup_unlocked(self, backup_name=None):
         """Create a backup of the selected items"""
         try:
             self._refresh_logging_flag()
@@ -2253,12 +2511,27 @@ class BackupManager:
             if self.location_type != 0:  # Remote
                 self.notify("Connecting to remote location...", persistent=True)
                 if not self.connect_remote():
-                    self.notify("Backup failed", "Failed to connect to remote location", persistent=True)
+                    error_message = self.remote_connection_error or (
+                        "Could not connect to the remote backup destination. Check the network, path, and credentials."
+                    )
+                    self.notify("Backup failed", error_message, persistent=True)
                     self.close_progress()
                     self.set_operation_summary('backup', False, {
-                        'message': 'Failed to connect to remote location'
+                        'location': self.remote_path,
+                        'message': error_message
                     })
-                    return False, "Failed to connect to remote location"
+                    return False, error_message
+
+                writable, error_message = self.check_remote_write_access()
+                if not writable:
+                    self.notify("Backup failed", error_message, persistent=True)
+                    self.close_progress()
+                    self.set_operation_summary('backup', False, {
+                        'location': self.remote_path,
+                        'message': error_message
+                    })
+                    self.disconnect_remote()
+                    return False, error_message
             
             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
             
@@ -2548,7 +2821,11 @@ class BackupManager:
                     upload_target = f'{backup_name}.zip'
                     self._log(f"BackupManager: Uploading {backup_path} -> {upload_target}", xbmc.LOGINFO)
                     if not self.upload_file(backup_path, upload_target):
-                        self.notify("Backup failed", "Failed to upload to remote location", persistent=True)
+                        error_message = (
+                            "Remote upload failed or could not be verified after "
+                            f"{REMOTE_UPLOAD_ATTEMPTS} attempts."
+                        )
+                        self.notify("Backup failed", error_message, persistent=True)
                         self.close_progress()
                         self.disconnect_remote()
                         self.set_operation_summary('backup', False, {
@@ -2556,9 +2833,9 @@ class BackupManager:
                             'location': self.remote_path,
                             'total_files': len(files_to_backup),
                             'total_size_formatted': total_size_formatted,
-                            'message': 'Failed to upload backup to remote location'
+                            'message': error_message
                         })
-                        return False, "Failed to upload backup to remote location"
+                        return False, error_message
                 else:  # Local
                     # Move the backup file to the final location
                     final_path = os.path.join(self.backup_dir, f'{backup_name}.zip')

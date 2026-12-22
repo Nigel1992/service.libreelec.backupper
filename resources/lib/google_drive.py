@@ -239,24 +239,71 @@ class GoogleDrive:
     def folders_in(self, folder_id='root'):
         return [f for f in self.list_files(folder_id) if f.get('mimeType') == 'application/vnd.google-apps.folder']
 
-    def upload(self, local_path, path, name, progress=None, limiter=None):
+    def upload(self, local_path, path, name, progress=None, limiter=None, return_metadata=False):
         parent = self.folder_id(path)
         metadata = {'name': name, 'parents': [parent]}
         size = os.path.getsize(local_path)
-        r = self._request('POST', 'https://www.googleapis.com/upload/drive/v3/files', params={'uploadType': 'resumable'}, json=metadata, headers={'X-Upload-Content-Type': 'application/zip', 'X-Upload-Content-Length': str(size)})
+        r = self._request(
+            'POST',
+            'https://www.googleapis.com/upload/drive/v3/files',
+            params={'uploadType': 'resumable', 'fields': 'id,size'},
+            json=metadata,
+            headers={
+                'X-Upload-Content-Type': 'application/zip',
+                'X-Upload-Content-Length': str(size),
+            }
+        )
         upload_url = r.headers.get('Location')
         if not upload_url: raise RuntimeError('Google Drive gaf geen resumable upload-URL terug')
-        sent = 0; chunk_size = 8 * 1024 * 1024
+        sent = 0
+        chunk_size = 8 * 1024 * 1024
+        no_progress_responses = 0
         with open(local_path, 'rb') as stream:
             while sent < size:
+                stream.seek(sent)
                 chunk = stream.read(chunk_size)
                 end = sent + len(chunk) - 1
-                response = requests.put(upload_url, headers={'Content-Length': str(len(chunk)), 'Content-Range': 'bytes %d-%d/%d' % (sent, end, size), 'Content-Type': 'application/zip'}, data=chunk, timeout=300)
-                if response.status_code not in (200, 201, 308): response.raise_for_status()
-                sent += len(chunk)
+                response = requests.put(
+                    upload_url,
+                    headers={
+                        'Content-Length': str(len(chunk)),
+                        'Content-Range': 'bytes %d-%d/%d' % (sent, end, size),
+                        'Content-Type': 'application/zip',
+                    },
+                    data=chunk,
+                    timeout=300
+                )
+                if response.status_code in (200, 201):
+                    if sent + len(chunk) != size:
+                        raise RuntimeError('Google Drive completed the upload before all bytes were sent')
+                    uploaded_file = response.json()
+                    if not isinstance(uploaded_file, dict) or not uploaded_file.get('id'):
+                        raise RuntimeError('Google Drive did not confirm the uploaded file exists')
+                    if return_metadata:
+                        return uploaded_file
+                    if int(uploaded_file.get('size', -1)) != size:
+                        raise RuntimeError('Google Drive did not confirm the complete uploaded file size')
+                    return True
+                if response.status_code != 308:
+                    response.raise_for_status()
+
+                range_header = response.headers.get('Range', '')
+                try:
+                    acknowledged = int(range_header.rsplit('-', 1)[1]) + 1
+                except (IndexError, ValueError):
+                    acknowledged = 0
+                if acknowledged <= sent:
+                    no_progress_responses += 1
+                    if no_progress_responses >= 3:
+                        raise RuntimeError('Google Drive upload made no progress after repeated resume responses')
+                else:
+                    no_progress_responses = 0
+                if acknowledged >= size:
+                    raise RuntimeError('Google Drive reported an incomplete upload after receiving all bytes')
+                sent = acknowledged
                 if limiter: limiter.wait(len(chunk))
                 if progress: progress(sent, size)
-        return True
+        raise RuntimeError('Google Drive upload ended without a completion response')
 
     def download(self, path, name, local_path):
         files = [f for f in self.files_in(path) if f.get('name') == name]
